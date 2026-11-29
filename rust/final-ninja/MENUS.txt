@@ -1,0 +1,97 @@
+FINAL NINJA: ORIGINAL MENU RESTORATION
+
+Inventory / provenance
+----------------------
+MainTimeline.as (550 x 400, 25 fps):
+  21: title entrance; 31: title; 41: credits; 51: help;
+  61: scores; 81: choose level; 91: ending.
+popup_clip_477.as / SWF sprite 1896:
+  2: level complete; 16: game over; 30: final level complete;
+  46: pause; 61: in-game help.
+help_movie_480.as / sprite 1894: six instruction pages, including the
+original animated demonstrations, arrows, text, and mouse/keyboard diagrams.
+The level map retains all 20 original positions, locked "??" labels, and
+the original cyan-blue/pink hover colors, rather than a native grid.
+
+Controls and behavior
+---------------------
+Original button graphics are exported at their _up and _over stops. The
+SimpleButton AS class has no separate _down stop: holding the mouse uses
+the same hover appearance. Activation happens on release over the button
+that received the press; dragging out, or changing screens, cancels it.
+Help arrows wrap through all six pages. In-game help resumes the same game.
+Pause/continue, retry, next level, quit to choose-level, final completion,
+credits/back, sound options, and ending/back are interactive.
+
+Original offline options are the independent music and effects toggles,
+not a separate options screen. They persist alongside existing progress;
+old combined-mute saves migrate to both muted. M remains a combined mute
+shortcut. P/Escape, R, Enter/Space, and F11 remain available; Space also
+advances the original result dialogs once their entrance has settled.
+No erase-save or quit-confirmation dialog exists on these original
+timelines, so none has been invented. Original quit goes to choose-level.
+
+Web links and score submission report offline status using the original
+MsgPanel background and its 25/50/25-frame fade/hold/fade timing. The
+scores screen retains its original title/back artwork and reports the
+local total, not the online board's authoring-time dummy names/scores.
+No browser, network service, account flow, or fake successful submission
+is used.
+
+Timing and rendering
+--------------------
+Menu time is independent of gameplay time and display refresh rate:
+  title entrance: 73 frames; ending: 766 frames, then stopped;
+  help demonstration loops: 75, 56, 75, 75, 53, 95 frames;
+  popup entrance/exit: the nine original sampled x translations each;
+  screenshot slash transition: two setup frames and fifteen slide steps,
+  with the original randomized diagonal and opposite translations.
+Help-page changes restart only the demonstration, not the popup entrance.
+UI textures are loaded lazily with a bounded cache.
+
+Assets and regeneration
+-----------------------
+Only ui\menus.json, ui\*.ttf and ui\<resource>\*.png are used for menus.
+They are separate from art.json, spotlights.json and gameplay exports.
+Resource entries record the source sprite/frame and SVG registration.
+All static text and level numbers are rendered from the SWF itself.
+Dynamic counters use exported original Bit Trip7 fonts (114 and 1812).
+
+From the repository root, with Java and FFDec available:
+  .\tools\export-ninja-ui.ps1 -JavaExe <java.exe> -FfdecJar <ffdec.jar>
+The helper reads decomps\finalninja\game.swf directly and uses only its own
+tools\ninja-ui-work directory. That work directory can be removed afterward.
+It never regenerates the gameplay art manifest or spotlight tracks.
+
+Verification, with the repository's Rust environment configured:
+  cd rust
+  cargo test -p final-ninja
+  cargo clippy -p final-ninja --all-targets -- -D warnings
+  cargo build -p final-ninja
+  .\target\debug\final-ninja.exe --self-test
+  cd ..
+  .\tools\capture-ninja-ui.ps1
+
+The capture helper runs 24 bounded, three-frame desktop processes with a
+20-second deadline each. It checks framebuffer dimensions/nonblank output
+and distinct idle/hover, sound on/off, offline notice, entrance, and
+locked/unlocked states. Captures and hashes persist in
+rust\ui-captures\finalninja. Individual captures are also supported:
+  rust\target\debug\final-ninja.exe --smoke-test 3 --menu-screen paused --menu-tick 12 --screenshot rust\pause.png
+  rust\target\debug\final-ninja.exe --smoke-test 3 --menu-screen help --menu-page 6 --menu-tick 30 --screenshot rust\help6.png
+All --menu-* capture overrides require --smoke-test and do not save.
+
+Fidelity boundaries
+-------------------
+This is a native rendering of recovered SWF artwork/timelines, not a Flash
+VM. FFDec rasterization and native dynamic-font grid fitting can differ
+from Flash. Captures are native framebuffer regressions, not pixel-golden
+comparisons against a running original player.
+
+The simulation does not expose the original four achievement predicates.
+Their result labels remain original, but the four bonus counters show zero
+instead of inventing achievements or altering gameplay scoring. Level
+score and locally persisted total are real native values.
+
+The existing gameplay HUD, simulation, source movement fixtures, story/
+vignette gameplay routing, and packaging are outside this menu restoration.

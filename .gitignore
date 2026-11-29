@@ -1,0 +1,5 @@
+/rust/target/
+/rust/dist/
+/rust/toxic2/captures/
+/rust/ui-captures/
+/tools/*-work/

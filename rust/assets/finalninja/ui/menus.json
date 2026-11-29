@@ -1,0 +1,3057 @@
+{
+  "fps": 25.0,
+  "source": "decomps/finalninja/game.swf",
+  "resources": {
+    "intro": {
+      "source_id": 0,
+      "source_frame": 21,
+      "x": 0.0,
+      "y": -248.0,
+      "frames": [
+        "ui/intro/1.png",
+        "ui/intro/2.png",
+        "ui/intro/3.png",
+        "ui/intro/4.png",
+        "ui/intro/5.png",
+        "ui/intro/6.png",
+        "ui/intro/7.png",
+        "ui/intro/8.png",
+        "ui/intro/9.png",
+        "ui/intro/10.png",
+        "ui/intro/11.png",
+        "ui/intro/12.png",
+        "ui/intro/13.png",
+        "ui/intro/14.png",
+        "ui/intro/15.png",
+        "ui/intro/16.png",
+        "ui/intro/17.png",
+        "ui/intro/18.png",
+        "ui/intro/19.png",
+        "ui/intro/20.png",
+        "ui/intro/21.png",
+        "ui/intro/22.png",
+        "ui/intro/23.png",
+        "ui/intro/24.png",
+        "ui/intro/25.png",
+        "ui/intro/26.png",
+        "ui/intro/27.png",
+        "ui/intro/28.png",
+        "ui/intro/29.png",
+        "ui/intro/30.png",
+        "ui/intro/31.png",
+        "ui/intro/32.png",
+        "ui/intro/33.png",
+        "ui/intro/34.png",
+        "ui/intro/35.png",
+        "ui/intro/36.png",
+        "ui/intro/37.png",
+        "ui/intro/38.png",
+        "ui/intro/39.png",
+        "ui/intro/40.png",
+        "ui/intro/41.png",
+        "ui/intro/42.png",
+        "ui/intro/43.png",
+        "ui/intro/44.png",
+        "ui/intro/45.png",
+        "ui/intro/46.png",
+        "ui/intro/47.png",
+        "ui/intro/48.png",
+        "ui/intro/49.png",
+        "ui/intro/50.png",
+        "ui/intro/51.png",
+        "ui/intro/52.png",
+        "ui/intro/53.png",
+        "ui/intro/54.png",
+        "ui/intro/55.png",
+        "ui/intro/56.png",
+        "ui/intro/57.png",
+        "ui/intro/58.png",
+        "ui/intro/59.png",
+        "ui/intro/60.png",
+        "ui/intro/61.png",
+        "ui/intro/62.png",
+        "ui/intro/63.png",
+        "ui/intro/64.png",
+        "ui/intro/65.png",
+        "ui/intro/66.png",
+        "ui/intro/67.png",
+        "ui/intro/68.png",
+        "ui/intro/69.png",
+        "ui/intro/70.png",
+        "ui/intro/71.png",
+        "ui/intro/72.png",
+        "ui/intro/73.png"
+      ]
+    },
+    "title": {
+      "source_id": 0,
+      "source_frame": 31,
+      "x": 0.0,
+      "y": 0.0,
+      "frames": [
+        "ui/title/1.png"
+      ]
+    },
+    "credits": {
+      "source_id": 0,
+      "source_frame": 41,
+      "x": 0.0,
+      "y": 0.0,
+      "frames": [
+        "ui/credits/1.png"
+      ]
+    },
+    "help": {
+      "source_id": 0,
+      "source_frame": 51,
+      "x": 0.0,
+      "y": 0.0,
+      "frames": [
+        "ui/help/1.png"
+      ]
+    },
+    "scores": {
+      "source_id": 0,
+      "source_frame": 61,
+      "x": 0.0,
+      "y": 0.0,
+      "frames": [
+        "ui/scores/1.png"
+      ]
+    },
+    "select": {
+      "source_id": 0,
+      "source_frame": 81,
+      "x": 0.0,
+      "y": 0.0,
+      "frames": [
+        "ui/select/1.png"
+      ]
+    },
+    "ending": {
+      "source_id": 0,
+      "source_frame": 91,
+      "x": 0.0,
+      "y": 0.0,
+      "frames": [
+        "ui/ending/1.png",
+        "ui/ending/2.png",
+        "ui/ending/3.png",
+        "ui/ending/4.png",
+        "ui/ending/5.png",
+        "ui/ending/6.png",
+        "ui/ending/7.png",
+        "ui/ending/8.png",
+        "ui/ending/9.png",
+        "ui/ending/10.png",
+        "ui/ending/11.png",
+        "ui/ending/12.png",
+        "ui/ending/13.png",
+        "ui/ending/14.png",
+        "ui/ending/15.png",
+        "ui/ending/16.png",
+        "ui/ending/17.png",
+        "ui/ending/18.png",
+        "ui/ending/19.png",
+        "ui/ending/20.png",
+        "ui/ending/21.png",
+        "ui/ending/22.png",
+        "ui/ending/23.png",
+        "ui/ending/24.png",
+        "ui/ending/25.png",
+        "ui/ending/26.png",
+        "ui/ending/27.png",
+        "ui/ending/28.png",
+        "ui/ending/29.png",
+        "ui/ending/30.png",
+        "ui/ending/31.png",
+        "ui/ending/32.png",
+        "ui/ending/33.png",
+        "ui/ending/34.png",
+        "ui/ending/35.png",
+        "ui/ending/36.png",
+        "ui/ending/37.png",
+        "ui/ending/38.png",
+        "ui/ending/39.png",
+        "ui/ending/40.png",
+        "ui/ending/41.png",
+        "ui/ending/42.png",
+        "ui/ending/43.png",
+        "ui/ending/44.png",
+        "ui/ending/45.png",
+        "ui/ending/46.png",
+        "ui/ending/47.png",
+        "ui/ending/48.png",
+        "ui/ending/49.png",
+        "ui/ending/50.png",
+        "ui/ending/51.png",
+        "ui/ending/52.png",
+        "ui/ending/53.png",
+        "ui/ending/54.png",
+        "ui/ending/55.png",
+        "ui/ending/56.png",
+        "ui/ending/57.png",
+        "ui/ending/58.png",
+        "ui/ending/59.png",
+        "ui/ending/60.png",
+        "ui/ending/61.png",
+        "ui/ending/62.png",
+        "ui/ending/63.png",
+        "ui/ending/64.png",
+        "ui/ending/65.png",
+        "ui/ending/66.png",
+        "ui/ending/67.png",
+        "ui/ending/68.png",
+        "ui/ending/69.png",
+        "ui/ending/70.png",
+        "ui/ending/71.png",
+        "ui/ending/72.png",
+        "ui/ending/73.png",
+        "ui/ending/74.png",
+        "ui/ending/75.png",
+        "ui/ending/76.png",
+        "ui/ending/77.png",
+        "ui/ending/78.png",
+        "ui/ending/79.png",
+        "ui/ending/80.png",
+        "ui/ending/81.png",
+        "ui/ending/82.png",
+        "ui/ending/83.png",
+        "ui/ending/84.png",
+        "ui/ending/85.png",
+        "ui/ending/86.png",
+        "ui/ending/87.png",
+        "ui/ending/88.png",
+        "ui/ending/89.png",
+        "ui/ending/90.png",
+        "ui/ending/91.png",
+        "ui/ending/92.png",
+        "ui/ending/93.png",
+        "ui/ending/94.png",
+        "ui/ending/95.png",
+        "ui/ending/96.png",
+        "ui/ending/97.png",
+        "ui/ending/98.png",
+        "ui/ending/99.png",
+        "ui/ending/100.png",
+        "ui/ending/101.png",
+        "ui/ending/102.png",
+        "ui/ending/103.png",
+        "ui/ending/104.png",
+        "ui/ending/105.png",
+        "ui/ending/106.png",
+        "ui/ending/107.png",
+        "ui/ending/108.png",
+        "ui/ending/109.png",
+        "ui/ending/110.png",
+        "ui/ending/111.png",
+        "ui/ending/112.png",
+        "ui/ending/113.png",
+        "ui/ending/114.png",
+        "ui/ending/115.png",
+        "ui/ending/116.png",
+        "ui/ending/117.png",
+        "ui/ending/118.png",
+        "ui/ending/119.png",
+        "ui/ending/120.png",
+        "ui/ending/121.png",
+        "ui/ending/122.png",
+        "ui/ending/123.png",
+        "ui/ending/124.png",
+        "ui/ending/125.png",
+        "ui/ending/126.png",
+        "ui/ending/127.png",
+        "ui/ending/128.png",
+        "ui/ending/129.png",
+        "ui/ending/130.png",
+        "ui/ending/131.png",
+        "ui/ending/132.png",
+        "ui/ending/133.png",
+        "ui/ending/134.png",
+        "ui/ending/135.png",
+        "ui/ending/136.png",
+        "ui/ending/137.png",
+        "ui/ending/138.png",
+        "ui/ending/139.png",
+        "ui/ending/140.png",
+        "ui/ending/141.png",
+        "ui/ending/142.png",
+        "ui/ending/143.png",
+        "ui/ending/144.png",
+        "ui/ending/145.png",
+        "ui/ending/146.png",
+        "ui/ending/147.png",
+        "ui/ending/148.png",
+        "ui/ending/149.png",
+        "ui/ending/150.png",
+        "ui/ending/151.png",
+        "ui/ending/152.png",
+        "ui/ending/153.png",
+        "ui/ending/154.png",
+        "ui/ending/155.png",
+        "ui/ending/156.png",
+        "ui/ending/157.png",
+        "ui/ending/158.png",
+        "ui/ending/159.png",
+        "ui/ending/160.png",
+        "ui/ending/161.png",
+        "ui/ending/162.png",
+        "ui/ending/163.png",
+        "ui/ending/164.png",
+        "ui/ending/165.png",
+        "ui/ending/166.png",
+        "ui/ending/167.png",
+        "ui/ending/168.png",
+        "ui/ending/169.png",
+        "ui/ending/170.png",
+        "ui/ending/171.png",
+        "ui/ending/172.png",
+        "ui/ending/173.png",
+        "ui/ending/174.png",
+        "ui/ending/175.png",
+        "ui/ending/176.png",
+        "ui/ending/177.png",
+        "ui/ending/178.png",
+        "ui/ending/179.png",
+        "ui/ending/180.png",
+        "ui/ending/181.png",
+        "ui/ending/182.png",
+        "ui/ending/183.png",
+        "ui/ending/184.png",
+        "ui/ending/185.png",
+        "ui/ending/186.png",
+        "ui/ending/187.png",
+        "ui/ending/188.png",
+        "ui/ending/189.png",
+        "ui/ending/190.png",
+        "ui/ending/191.png",
+        "ui/ending/192.png",
+        "ui/ending/193.png",
+        "ui/ending/194.png",
+        "ui/ending/195.png",
+        "ui/ending/196.png",
+        "ui/ending/197.png",
+        "ui/ending/198.png",
+        "ui/ending/199.png",
+        "ui/ending/200.png",
+        "ui/ending/201.png",
+        "ui/ending/202.png",
+        "ui/ending/203.png",
+        "ui/ending/204.png",
+        "ui/ending/205.png",
+        "ui/ending/206.png",
+        "ui/ending/207.png",
+        "ui/ending/208.png",
+        "ui/ending/209.png",
+        "ui/ending/210.png",
+        "ui/ending/211.png",
+        "ui/ending/212.png",
+        "ui/ending/213.png",
+        "ui/ending/214.png",
+        "ui/ending/215.png",
+        "ui/ending/216.png",
+        "ui/ending/217.png",
+        "ui/ending/218.png",
+        "ui/ending/219.png",
+        "ui/ending/220.png",
+        "ui/ending/221.png",
+        "ui/ending/222.png",
+        "ui/ending/223.png",
+        "ui/ending/224.png",
+        "ui/ending/225.png",
+        "ui/ending/226.png",
+        "ui/ending/227.png",
+        "ui/ending/228.png",
+        "ui/ending/229.png",
+        "ui/ending/230.png",
+        "ui/ending/231.png",
+        "ui/ending/232.png",
+        "ui/ending/233.png",
+        "ui/ending/234.png",
+        "ui/ending/235.png",
+        "ui/ending/236.png",
+        "ui/ending/237.png",
+        "ui/ending/238.png",
+        "ui/ending/239.png",
+        "ui/ending/240.png",
+        "ui/ending/241.png",
+        "ui/ending/242.png",
+        "ui/ending/243.png",
+        "ui/ending/244.png",
+        "ui/ending/245.png",
+        "ui/ending/246.png",
+        "ui/ending/247.png",
+        "ui/ending/248.png",
+        "ui/ending/249.png",
+        "ui/ending/250.png",
+        "ui/ending/251.png",
+        "ui/ending/252.png",
+        "ui/ending/253.png",
+        "ui/ending/254.png",
+        "ui/ending/255.png",
+        "ui/ending/256.png",
+        "ui/ending/257.png",
+        "ui/ending/258.png",
+        "ui/ending/259.png",
+        "ui/ending/260.png",
+        "ui/ending/261.png",
+        "ui/ending/262.png",
+        "ui/ending/263.png",
+        "ui/ending/264.png",
+        "ui/ending/265.png",
+        "ui/ending/266.png",
+        "ui/ending/267.png",
+        "ui/ending/268.png",
+        "ui/ending/269.png",
+        "ui/ending/270.png",
+        "ui/ending/271.png",
+        "ui/ending/272.png",
+        "ui/ending/273.png",
+        "ui/ending/274.png",
+        "ui/ending/275.png",
+        "ui/ending/276.png",
+        "ui/ending/277.png",
+        "ui/ending/278.png",
+        "ui/ending/279.png",
+        "ui/ending/280.png",
+        "ui/ending/281.png",
+        "ui/ending/282.png",
+        "ui/ending/283.png",
+        "ui/ending/284.png",
+        "ui/ending/285.png",
+        "ui/ending/286.png",
+        "ui/ending/287.png",
+        "ui/ending/288.png",
+        "ui/ending/289.png",
+        "ui/ending/290.png",
+        "ui/ending/291.png",
+        "ui/ending/292.png",
+        "ui/ending/293.png",
+        "ui/ending/294.png",
+        "ui/ending/295.png",
+        "ui/ending/296.png",
+        "ui/ending/297.png",
+        "ui/ending/298.png",
+        "ui/ending/299.png",
+        "ui/ending/300.png",
+        "ui/ending/301.png",
+        "ui/ending/302.png",
+        "ui/ending/303.png",
+        "ui/ending/304.png",
+        "ui/ending/305.png",
+        "ui/ending/306.png",
+        "ui/ending/307.png",
+        "ui/ending/308.png",
+        "ui/ending/309.png",
+        "ui/ending/310.png",
+        "ui/ending/311.png",
+        "ui/ending/312.png",
+        "ui/ending/313.png",
+        "ui/ending/314.png",
+        "ui/ending/315.png",
+        "ui/ending/316.png",
+        "ui/ending/317.png",
+        "ui/ending/318.png",
+        "ui/ending/319.png",
+        "ui/ending/320.png",
+        "ui/ending/321.png",
+        "ui/ending/322.png",
+        "ui/ending/323.png",
+        "ui/ending/324.png",
+        "ui/ending/325.png",
+        "ui/ending/326.png",
+        "ui/ending/327.png",
+        "ui/ending/328.png",
+        "ui/ending/329.png",
+        "ui/ending/330.png",
+        "ui/ending/331.png",
+        "ui/ending/332.png",
+        "ui/ending/333.png",
+        "ui/ending/334.png",
+        "ui/ending/335.png",
+        "ui/ending/336.png",
+        "ui/ending/337.png",
+        "ui/ending/338.png",
+        "ui/ending/339.png",
+        "ui/ending/340.png",
+        "ui/ending/341.png",
+        "ui/ending/342.png",
+        "ui/ending/343.png",
+        "ui/ending/344.png",
+        "ui/ending/345.png",
+        "ui/ending/346.png",
+        "ui/ending/347.png",
+        "ui/ending/348.png",
+        "ui/ending/349.png",
+        "ui/ending/350.png",
+        "ui/ending/351.png",
+        "ui/ending/352.png",
+        "ui/ending/353.png",
+        "ui/ending/354.png",
+        "ui/ending/355.png",
+        "ui/ending/356.png",
+        "ui/ending/357.png",
+        "ui/ending/358.png",
+        "ui/ending/359.png",
+        "ui/ending/360.png",
+        "ui/ending/361.png",
+        "ui/ending/362.png",
+        "ui/ending/363.png",
+        "ui/ending/364.png",
+        "ui/ending/365.png",
+        "ui/ending/366.png",
+        "ui/ending/367.png",
+        "ui/ending/368.png",
+        "ui/ending/369.png",
+        "ui/ending/370.png",
+        "ui/ending/371.png",
+        "ui/ending/372.png",
+        "ui/ending/373.png",
+        "ui/ending/374.png",
+        "ui/ending/375.png",
+        "ui/ending/376.png",
+        "ui/ending/377.png",
+        "ui/ending/378.png",
+        "ui/ending/379.png",
+        "ui/ending/380.png",
+        "ui/ending/381.png",
+        "ui/ending/382.png",
+        "ui/ending/383.png",
+        "ui/ending/384.png",
+        "ui/ending/385.png",
+        "ui/ending/386.png",
+        "ui/ending/387.png",
+        "ui/ending/388.png",
+        "ui/ending/389.png",
+        "ui/ending/390.png",
+        "ui/ending/391.png",
+        "ui/ending/392.png",
+        "ui/ending/393.png",
+        "ui/ending/394.png",
+        "ui/ending/395.png",
+        "ui/ending/396.png",
+        "ui/ending/397.png",
+        "ui/ending/398.png",
+        "ui/ending/399.png",
+        "ui/ending/400.png",
+        "ui/ending/401.png",
+        "ui/ending/402.png",
+        "ui/ending/403.png",
+        "ui/ending/404.png",
+        "ui/ending/405.png",
+        "ui/ending/406.png",
+        "ui/ending/407.png",
+        "ui/ending/408.png",
+        "ui/ending/409.png",
+        "ui/ending/410.png",
+        "ui/ending/411.png",
+        "ui/ending/412.png",
+        "ui/ending/413.png",
+        "ui/ending/414.png",
+        "ui/ending/415.png",
+        "ui/ending/416.png",
+        "ui/ending/417.png",
+        "ui/ending/418.png",
+        "ui/ending/419.png",
+        "ui/ending/420.png",
+        "ui/ending/421.png",
+        "ui/ending/422.png",
+        "ui/ending/423.png",
+        "ui/ending/424.png",
+        "ui/ending/425.png",
+        "ui/ending/426.png",
+        "ui/ending/427.png",
+        "ui/ending/428.png",
+        "ui/ending/429.png",
+        "ui/ending/430.png",
+        "ui/ending/431.png",
+        "ui/ending/432.png",
+        "ui/ending/433.png",
+        "ui/ending/434.png",
+        "ui/ending/435.png",
+        "ui/ending/436.png",
+        "ui/ending/437.png",
+        "ui/ending/438.png",
+        "ui/ending/439.png",
+        "ui/ending/440.png",
+        "ui/ending/441.png",
+        "ui/ending/442.png",
+        "ui/ending/443.png",
+        "ui/ending/444.png",
+        "ui/ending/445.png",
+        "ui/ending/446.png",
+        "ui/ending/447.png",
+        "ui/ending/448.png",
+        "ui/ending/449.png",
+        "ui/ending/450.png",
+        "ui/ending/451.png",
+        "ui/ending/452.png",
+        "ui/ending/453.png",
+        "ui/ending/454.png",
+        "ui/ending/455.png",
+        "ui/ending/456.png",
+        "ui/ending/457.png",
+        "ui/ending/458.png",
+        "ui/ending/459.png",
+        "ui/ending/460.png",
+        "ui/ending/461.png",
+        "ui/ending/462.png",
+        "ui/ending/463.png",
+        "ui/ending/464.png",
+        "ui/ending/465.png",
+        "ui/ending/466.png",
+        "ui/ending/467.png",
+        "ui/ending/468.png",
+        "ui/ending/469.png",
+        "ui/ending/470.png",
+        "ui/ending/471.png",
+        "ui/ending/472.png",
+        "ui/ending/473.png",
+        "ui/ending/474.png",
+        "ui/ending/475.png",
+        "ui/ending/476.png",
+        "ui/ending/477.png",
+        "ui/ending/478.png",
+        "ui/ending/479.png",
+        "ui/ending/480.png",
+        "ui/ending/481.png",
+        "ui/ending/482.png",
+        "ui/ending/483.png",
+        "ui/ending/484.png",
+        "ui/ending/485.png",
+        "ui/ending/486.png",
+        "ui/ending/487.png",
+        "ui/ending/488.png",
+        "ui/ending/489.png",
+        "ui/ending/490.png",
+        "ui/ending/491.png",
+        "ui/ending/492.png",
+        "ui/ending/493.png",
+        "ui/ending/494.png",
+        "ui/ending/495.png",
+        "ui/ending/496.png",
+        "ui/ending/497.png",
+        "ui/ending/498.png",
+        "ui/ending/499.png",
+        "ui/ending/500.png",
+        "ui/ending/501.png",
+        "ui/ending/502.png",
+        "ui/ending/503.png",
+        "ui/ending/504.png",
+        "ui/ending/505.png",
+        "ui/ending/506.png",
+        "ui/ending/507.png",
+        "ui/ending/508.png",
+        "ui/ending/509.png",
+        "ui/ending/510.png",
+        "ui/ending/511.png",
+        "ui/ending/512.png",
+        "ui/ending/513.png",
+        "ui/ending/514.png",
+        "ui/ending/515.png",
+        "ui/ending/516.png",
+        "ui/ending/517.png",
+        "ui/ending/518.png",
+        "ui/ending/519.png",
+        "ui/ending/520.png",
+        "ui/ending/521.png",
+        "ui/ending/522.png",
+        "ui/ending/523.png",
+        "ui/ending/524.png",
+        "ui/ending/525.png",
+        "ui/ending/526.png",
+        "ui/ending/527.png",
+        "ui/ending/528.png",
+        "ui/ending/529.png",
+        "ui/ending/530.png",
+        "ui/ending/531.png",
+        "ui/ending/532.png",
+        "ui/ending/533.png",
+        "ui/ending/534.png",
+        "ui/ending/535.png",
+        "ui/ending/536.png",
+        "ui/ending/537.png",
+        "ui/ending/538.png",
+        "ui/ending/539.png",
+        "ui/ending/540.png",
+        "ui/ending/541.png",
+        "ui/ending/542.png",
+        "ui/ending/543.png",
+        "ui/ending/544.png",
+        "ui/ending/545.png",
+        "ui/ending/546.png",
+        "ui/ending/547.png",
+        "ui/ending/548.png",
+        "ui/ending/549.png",
+        "ui/ending/550.png",
+        "ui/ending/551.png",
+        "ui/ending/552.png",
+        "ui/ending/553.png",
+        "ui/ending/554.png",
+        "ui/ending/555.png",
+        "ui/ending/556.png",
+        "ui/ending/557.png",
+        "ui/ending/558.png",
+        "ui/ending/559.png",
+        "ui/ending/560.png",
+        "ui/ending/561.png",
+        "ui/ending/562.png",
+        "ui/ending/563.png",
+        "ui/ending/564.png",
+        "ui/ending/565.png",
+        "ui/ending/566.png",
+        "ui/ending/567.png",
+        "ui/ending/568.png",
+        "ui/ending/569.png",
+        "ui/ending/570.png",
+        "ui/ending/571.png",
+        "ui/ending/572.png",
+        "ui/ending/573.png",
+        "ui/ending/574.png",
+        "ui/ending/575.png",
+        "ui/ending/576.png",
+        "ui/ending/577.png",
+        "ui/ending/578.png",
+        "ui/ending/579.png",
+        "ui/ending/580.png",
+        "ui/ending/581.png",
+        "ui/ending/582.png",
+        "ui/ending/583.png",
+        "ui/ending/584.png",
+        "ui/ending/585.png",
+        "ui/ending/586.png",
+        "ui/ending/587.png",
+        "ui/ending/588.png",
+        "ui/ending/589.png",
+        "ui/ending/590.png",
+        "ui/ending/591.png",
+        "ui/ending/592.png",
+        "ui/ending/593.png",
+        "ui/ending/594.png",
+        "ui/ending/595.png",
+        "ui/ending/596.png",
+        "ui/ending/597.png",
+        "ui/ending/598.png",
+        "ui/ending/599.png",
+        "ui/ending/600.png",
+        "ui/ending/601.png",
+        "ui/ending/602.png",
+        "ui/ending/603.png",
+        "ui/ending/604.png",
+        "ui/ending/605.png",
+        "ui/ending/606.png",
+        "ui/ending/607.png",
+        "ui/ending/608.png",
+        "ui/ending/609.png",
+        "ui/ending/610.png",
+        "ui/ending/611.png",
+        "ui/ending/612.png",
+        "ui/ending/613.png",
+        "ui/ending/614.png",
+        "ui/ending/615.png",
+        "ui/ending/616.png",
+        "ui/ending/617.png",
+        "ui/ending/618.png",
+        "ui/ending/619.png",
+        "ui/ending/620.png",
+        "ui/ending/621.png",
+        "ui/ending/622.png",
+        "ui/ending/623.png",
+        "ui/ending/624.png",
+        "ui/ending/625.png",
+        "ui/ending/626.png",
+        "ui/ending/627.png",
+        "ui/ending/628.png",
+        "ui/ending/629.png",
+        "ui/ending/630.png",
+        "ui/ending/631.png",
+        "ui/ending/632.png",
+        "ui/ending/633.png",
+        "ui/ending/634.png",
+        "ui/ending/635.png",
+        "ui/ending/636.png",
+        "ui/ending/637.png",
+        "ui/ending/638.png",
+        "ui/ending/639.png",
+        "ui/ending/640.png",
+        "ui/ending/641.png",
+        "ui/ending/642.png",
+        "ui/ending/643.png",
+        "ui/ending/644.png",
+        "ui/ending/645.png",
+        "ui/ending/646.png",
+        "ui/ending/647.png",
+        "ui/ending/648.png",
+        "ui/ending/649.png",
+        "ui/ending/650.png",
+        "ui/ending/651.png",
+        "ui/ending/652.png",
+        "ui/ending/653.png",
+        "ui/ending/654.png",
+        "ui/ending/655.png",
+        "ui/ending/656.png",
+        "ui/ending/657.png",
+        "ui/ending/658.png",
+        "ui/ending/659.png",
+        "ui/ending/660.png",
+        "ui/ending/661.png",
+        "ui/ending/662.png",
+        "ui/ending/663.png",
+        "ui/ending/664.png",
+        "ui/ending/665.png",
+        "ui/ending/666.png",
+        "ui/ending/667.png",
+        "ui/ending/668.png",
+        "ui/ending/669.png",
+        "ui/ending/670.png",
+        "ui/ending/671.png",
+        "ui/ending/672.png",
+        "ui/ending/673.png",
+        "ui/ending/674.png",
+        "ui/ending/675.png",
+        "ui/ending/676.png",
+        "ui/ending/677.png",
+        "ui/ending/678.png",
+        "ui/ending/679.png",
+        "ui/ending/680.png",
+        "ui/ending/681.png",
+        "ui/ending/682.png",
+        "ui/ending/683.png",
+        "ui/ending/684.png",
+        "ui/ending/685.png",
+        "ui/ending/686.png",
+        "ui/ending/687.png",
+        "ui/ending/688.png",
+        "ui/ending/689.png",
+        "ui/ending/690.png",
+        "ui/ending/691.png",
+        "ui/ending/692.png",
+        "ui/ending/693.png",
+        "ui/ending/694.png",
+        "ui/ending/695.png",
+        "ui/ending/696.png",
+        "ui/ending/697.png",
+        "ui/ending/698.png",
+        "ui/ending/699.png",
+        "ui/ending/700.png",
+        "ui/ending/701.png",
+        "ui/ending/702.png",
+        "ui/ending/703.png",
+        "ui/ending/704.png",
+        "ui/ending/705.png",
+        "ui/ending/706.png",
+        "ui/ending/707.png",
+        "ui/ending/708.png",
+        "ui/ending/709.png",
+        "ui/ending/710.png",
+        "ui/ending/711.png",
+        "ui/ending/712.png",
+        "ui/ending/713.png",
+        "ui/ending/714.png",
+        "ui/ending/715.png",
+        "ui/ending/716.png",
+        "ui/ending/717.png",
+        "ui/ending/718.png",
+        "ui/ending/719.png",
+        "ui/ending/720.png",
+        "ui/ending/721.png",
+        "ui/ending/722.png",
+        "ui/ending/723.png",
+        "ui/ending/724.png",
+        "ui/ending/725.png",
+        "ui/ending/726.png",
+        "ui/ending/727.png",
+        "ui/ending/728.png",
+        "ui/ending/729.png",
+        "ui/ending/730.png",
+        "ui/ending/731.png",
+        "ui/ending/732.png",
+        "ui/ending/733.png",
+        "ui/ending/734.png",
+        "ui/ending/735.png",
+        "ui/ending/736.png",
+        "ui/ending/737.png",
+        "ui/ending/738.png",
+        "ui/ending/739.png",
+        "ui/ending/740.png",
+        "ui/ending/741.png",
+        "ui/ending/742.png",
+        "ui/ending/743.png",
+        "ui/ending/744.png",
+        "ui/ending/745.png",
+        "ui/ending/746.png",
+        "ui/ending/747.png",
+        "ui/ending/748.png",
+        "ui/ending/749.png",
+        "ui/ending/750.png",
+        "ui/ending/751.png",
+        "ui/ending/752.png",
+        "ui/ending/753.png",
+        "ui/ending/754.png",
+        "ui/ending/755.png",
+        "ui/ending/756.png",
+        "ui/ending/757.png",
+        "ui/ending/758.png",
+        "ui/ending/759.png",
+        "ui/ending/760.png",
+        "ui/ending/761.png",
+        "ui/ending/762.png",
+        "ui/ending/763.png",
+        "ui/ending/764.png",
+        "ui/ending/765.png",
+        "ui/ending/766.png"
+      ]
+    },
+    "complete": {
+      "source_id": 1896,
+      "source_frame": 2,
+      "x": -275.0,
+      "y": -200.0,
+      "frames": [
+        "ui/complete/1.png"
+      ]
+    },
+    "dead": {
+      "source_id": 1896,
+      "source_frame": 16,
+      "x": -275.0,
+      "y": -200.0,
+      "frames": [
+        "ui/dead/1.png"
+      ]
+    },
+    "final": {
+      "source_id": 1896,
+      "source_frame": 30,
+      "x": -275.0,
+      "y": -200.0,
+      "frames": [
+        "ui/final/1.png"
+      ]
+    },
+    "paused": {
+      "source_id": 1896,
+      "source_frame": 46,
+      "x": -275.0,
+      "y": -200.0,
+      "frames": [
+        "ui/paused/1.png"
+      ]
+    },
+    "game-help": {
+      "source_id": 1896,
+      "source_frame": 61,
+      "x": -275.0,
+      "y": -200.0,
+      "frames": [
+        "ui/game-help/1.png"
+      ]
+    },
+    "help-1": {
+      "source_id": 1894,
+      "source_frame": 1,
+      "x": -190.0,
+      "y": -125.0,
+      "frames": [
+        "ui/help-1/1.png",
+        "ui/help-1/2.png",
+        "ui/help-1/3.png",
+        "ui/help-1/4.png",
+        "ui/help-1/5.png",
+        "ui/help-1/6.png",
+        "ui/help-1/7.png",
+        "ui/help-1/8.png",
+        "ui/help-1/9.png",
+        "ui/help-1/10.png",
+        "ui/help-1/11.png",
+        "ui/help-1/12.png",
+        "ui/help-1/13.png",
+        "ui/help-1/14.png",
+        "ui/help-1/15.png",
+        "ui/help-1/16.png",
+        "ui/help-1/17.png",
+        "ui/help-1/18.png",
+        "ui/help-1/19.png",
+        "ui/help-1/20.png",
+        "ui/help-1/21.png",
+        "ui/help-1/22.png",
+        "ui/help-1/23.png",
+        "ui/help-1/24.png",
+        "ui/help-1/25.png",
+        "ui/help-1/26.png",
+        "ui/help-1/27.png",
+        "ui/help-1/28.png",
+        "ui/help-1/29.png",
+        "ui/help-1/30.png",
+        "ui/help-1/31.png",
+        "ui/help-1/32.png",
+        "ui/help-1/33.png",
+        "ui/help-1/34.png",
+        "ui/help-1/35.png",
+        "ui/help-1/36.png",
+        "ui/help-1/37.png",
+        "ui/help-1/38.png",
+        "ui/help-1/39.png",
+        "ui/help-1/40.png",
+        "ui/help-1/41.png",
+        "ui/help-1/42.png",
+        "ui/help-1/43.png",
+        "ui/help-1/44.png",
+        "ui/help-1/45.png",
+        "ui/help-1/46.png",
+        "ui/help-1/47.png",
+        "ui/help-1/48.png",
+        "ui/help-1/49.png",
+        "ui/help-1/50.png",
+        "ui/help-1/51.png",
+        "ui/help-1/52.png",
+        "ui/help-1/53.png",
+        "ui/help-1/54.png",
+        "ui/help-1/55.png",
+        "ui/help-1/56.png",
+        "ui/help-1/57.png",
+        "ui/help-1/58.png",
+        "ui/help-1/59.png",
+        "ui/help-1/60.png",
+        "ui/help-1/61.png",
+        "ui/help-1/62.png",
+        "ui/help-1/63.png",
+        "ui/help-1/64.png",
+        "ui/help-1/65.png",
+        "ui/help-1/66.png",
+        "ui/help-1/67.png",
+        "ui/help-1/68.png",
+        "ui/help-1/69.png",
+        "ui/help-1/70.png",
+        "ui/help-1/71.png",
+        "ui/help-1/72.png",
+        "ui/help-1/73.png",
+        "ui/help-1/74.png",
+        "ui/help-1/75.png"
+      ]
+    },
+    "help-2": {
+      "source_id": 1894,
+      "source_frame": 2,
+      "x": -190.0,
+      "y": -159.0,
+      "frames": [
+        "ui/help-2/1.png",
+        "ui/help-2/2.png",
+        "ui/help-2/3.png",
+        "ui/help-2/4.png",
+        "ui/help-2/5.png",
+        "ui/help-2/6.png",
+        "ui/help-2/7.png",
+        "ui/help-2/8.png",
+        "ui/help-2/9.png",
+        "ui/help-2/10.png",
+        "ui/help-2/11.png",
+        "ui/help-2/12.png",
+        "ui/help-2/13.png",
+        "ui/help-2/14.png",
+        "ui/help-2/15.png",
+        "ui/help-2/16.png",
+        "ui/help-2/17.png",
+        "ui/help-2/18.png",
+        "ui/help-2/19.png",
+        "ui/help-2/20.png",
+        "ui/help-2/21.png",
+        "ui/help-2/22.png",
+        "ui/help-2/23.png",
+        "ui/help-2/24.png",
+        "ui/help-2/25.png",
+        "ui/help-2/26.png",
+        "ui/help-2/27.png",
+        "ui/help-2/28.png",
+        "ui/help-2/29.png",
+        "ui/help-2/30.png",
+        "ui/help-2/31.png",
+        "ui/help-2/32.png",
+        "ui/help-2/33.png",
+        "ui/help-2/34.png",
+        "ui/help-2/35.png",
+        "ui/help-2/36.png",
+        "ui/help-2/37.png",
+        "ui/help-2/38.png",
+        "ui/help-2/39.png",
+        "ui/help-2/40.png",
+        "ui/help-2/41.png",
+        "ui/help-2/42.png",
+        "ui/help-2/43.png",
+        "ui/help-2/44.png",
+        "ui/help-2/45.png",
+        "ui/help-2/46.png",
+        "ui/help-2/47.png",
+        "ui/help-2/48.png",
+        "ui/help-2/49.png",
+        "ui/help-2/50.png",
+        "ui/help-2/51.png",
+        "ui/help-2/52.png",
+        "ui/help-2/53.png",
+        "ui/help-2/54.png",
+        "ui/help-2/55.png",
+        "ui/help-2/56.png"
+      ]
+    },
+    "help-3": {
+      "source_id": 1894,
+      "source_frame": 3,
+      "x": -164.95,
+      "y": -135.0,
+      "frames": [
+        "ui/help-3/1.png",
+        "ui/help-3/2.png",
+        "ui/help-3/3.png",
+        "ui/help-3/4.png",
+        "ui/help-3/5.png",
+        "ui/help-3/6.png",
+        "ui/help-3/7.png",
+        "ui/help-3/8.png",
+        "ui/help-3/9.png",
+        "ui/help-3/10.png",
+        "ui/help-3/11.png",
+        "ui/help-3/12.png",
+        "ui/help-3/13.png",
+        "ui/help-3/14.png",
+        "ui/help-3/15.png",
+        "ui/help-3/16.png",
+        "ui/help-3/17.png",
+        "ui/help-3/18.png",
+        "ui/help-3/19.png",
+        "ui/help-3/20.png",
+        "ui/help-3/21.png",
+        "ui/help-3/22.png",
+        "ui/help-3/23.png",
+        "ui/help-3/24.png",
+        "ui/help-3/25.png",
+        "ui/help-3/26.png",
+        "ui/help-3/27.png",
+        "ui/help-3/28.png",
+        "ui/help-3/29.png",
+        "ui/help-3/30.png",
+        "ui/help-3/31.png",
+        "ui/help-3/32.png",
+        "ui/help-3/33.png",
+        "ui/help-3/34.png",
+        "ui/help-3/35.png",
+        "ui/help-3/36.png",
+        "ui/help-3/37.png",
+        "ui/help-3/38.png",
+        "ui/help-3/39.png",
+        "ui/help-3/40.png",
+        "ui/help-3/41.png",
+        "ui/help-3/42.png",
+        "ui/help-3/43.png",
+        "ui/help-3/44.png",
+        "ui/help-3/45.png",
+        "ui/help-3/46.png",
+        "ui/help-3/47.png",
+        "ui/help-3/48.png",
+        "ui/help-3/49.png",
+        "ui/help-3/50.png",
+        "ui/help-3/51.png",
+        "ui/help-3/52.png",
+        "ui/help-3/53.png",
+        "ui/help-3/54.png",
+        "ui/help-3/55.png",
+        "ui/help-3/56.png",
+        "ui/help-3/57.png",
+        "ui/help-3/58.png",
+        "ui/help-3/59.png",
+        "ui/help-3/60.png",
+        "ui/help-3/61.png",
+        "ui/help-3/62.png",
+        "ui/help-3/63.png",
+        "ui/help-3/64.png",
+        "ui/help-3/65.png",
+        "ui/help-3/66.png",
+        "ui/help-3/67.png",
+        "ui/help-3/68.png",
+        "ui/help-3/69.png",
+        "ui/help-3/70.png",
+        "ui/help-3/71.png",
+        "ui/help-3/72.png",
+        "ui/help-3/73.png",
+        "ui/help-3/74.png",
+        "ui/help-3/75.png"
+      ]
+    },
+    "help-4": {
+      "source_id": 1894,
+      "source_frame": 4,
+      "x": -162.95,
+      "y": -193.0,
+      "frames": [
+        "ui/help-4/1.png",
+        "ui/help-4/2.png",
+        "ui/help-4/3.png",
+        "ui/help-4/4.png",
+        "ui/help-4/5.png",
+        "ui/help-4/6.png",
+        "ui/help-4/7.png",
+        "ui/help-4/8.png",
+        "ui/help-4/9.png",
+        "ui/help-4/10.png",
+        "ui/help-4/11.png",
+        "ui/help-4/12.png",
+        "ui/help-4/13.png",
+        "ui/help-4/14.png",
+        "ui/help-4/15.png",
+        "ui/help-4/16.png",
+        "ui/help-4/17.png",
+        "ui/help-4/18.png",
+        "ui/help-4/19.png",
+        "ui/help-4/20.png",
+        "ui/help-4/21.png",
+        "ui/help-4/22.png",
+        "ui/help-4/23.png",
+        "ui/help-4/24.png",
+        "ui/help-4/25.png",
+        "ui/help-4/26.png",
+        "ui/help-4/27.png",
+        "ui/help-4/28.png",
+        "ui/help-4/29.png",
+        "ui/help-4/30.png",
+        "ui/help-4/31.png",
+        "ui/help-4/32.png",
+        "ui/help-4/33.png",
+        "ui/help-4/34.png",
+        "ui/help-4/35.png",
+        "ui/help-4/36.png",
+        "ui/help-4/37.png",
+        "ui/help-4/38.png",
+        "ui/help-4/39.png",
+        "ui/help-4/40.png",
+        "ui/help-4/41.png",
+        "ui/help-4/42.png",
+        "ui/help-4/43.png",
+        "ui/help-4/44.png",
+        "ui/help-4/45.png",
+        "ui/help-4/46.png",
+        "ui/help-4/47.png",
+        "ui/help-4/48.png",
+        "ui/help-4/49.png",
+        "ui/help-4/50.png",
+        "ui/help-4/51.png",
+        "ui/help-4/52.png",
+        "ui/help-4/53.png",
+        "ui/help-4/54.png",
+        "ui/help-4/55.png",
+        "ui/help-4/56.png",
+        "ui/help-4/57.png",
+        "ui/help-4/58.png",
+        "ui/help-4/59.png",
+        "ui/help-4/60.png",
+        "ui/help-4/61.png",
+        "ui/help-4/62.png",
+        "ui/help-4/63.png",
+        "ui/help-4/64.png",
+        "ui/help-4/65.png",
+        "ui/help-4/66.png",
+        "ui/help-4/67.png",
+        "ui/help-4/68.png",
+        "ui/help-4/69.png",
+        "ui/help-4/70.png",
+        "ui/help-4/71.png",
+        "ui/help-4/72.png",
+        "ui/help-4/73.png",
+        "ui/help-4/74.png",
+        "ui/help-4/75.png"
+      ]
+    },
+    "help-5": {
+      "source_id": 1894,
+      "source_frame": 5,
+      "x": -183.45,
+      "y": -201.05,
+      "frames": [
+        "ui/help-5/1.png",
+        "ui/help-5/2.png",
+        "ui/help-5/3.png",
+        "ui/help-5/4.png",
+        "ui/help-5/5.png",
+        "ui/help-5/6.png",
+        "ui/help-5/7.png",
+        "ui/help-5/8.png",
+        "ui/help-5/9.png",
+        "ui/help-5/10.png",
+        "ui/help-5/11.png",
+        "ui/help-5/12.png",
+        "ui/help-5/13.png",
+        "ui/help-5/14.png",
+        "ui/help-5/15.png",
+        "ui/help-5/16.png",
+        "ui/help-5/17.png",
+        "ui/help-5/18.png",
+        "ui/help-5/19.png",
+        "ui/help-5/20.png",
+        "ui/help-5/21.png",
+        "ui/help-5/22.png",
+        "ui/help-5/23.png",
+        "ui/help-5/24.png",
+        "ui/help-5/25.png",
+        "ui/help-5/26.png",
+        "ui/help-5/27.png",
+        "ui/help-5/28.png",
+        "ui/help-5/29.png",
+        "ui/help-5/30.png",
+        "ui/help-5/31.png",
+        "ui/help-5/32.png",
+        "ui/help-5/33.png",
+        "ui/help-5/34.png",
+        "ui/help-5/35.png",
+        "ui/help-5/36.png",
+        "ui/help-5/37.png",
+        "ui/help-5/38.png",
+        "ui/help-5/39.png",
+        "ui/help-5/40.png",
+        "ui/help-5/41.png",
+        "ui/help-5/42.png",
+        "ui/help-5/43.png",
+        "ui/help-5/44.png",
+        "ui/help-5/45.png",
+        "ui/help-5/46.png",
+        "ui/help-5/47.png",
+        "ui/help-5/48.png",
+        "ui/help-5/49.png",
+        "ui/help-5/50.png",
+        "ui/help-5/51.png",
+        "ui/help-5/52.png",
+        "ui/help-5/53.png"
+      ]
+    },
+    "help-6": {
+      "source_id": 1894,
+      "source_frame": 6,
+      "x": -214.0,
+      "y": -111.0,
+      "frames": [
+        "ui/help-6/1.png",
+        "ui/help-6/2.png",
+        "ui/help-6/3.png",
+        "ui/help-6/4.png",
+        "ui/help-6/5.png",
+        "ui/help-6/6.png",
+        "ui/help-6/7.png",
+        "ui/help-6/8.png",
+        "ui/help-6/9.png",
+        "ui/help-6/10.png",
+        "ui/help-6/11.png",
+        "ui/help-6/12.png",
+        "ui/help-6/13.png",
+        "ui/help-6/14.png",
+        "ui/help-6/15.png",
+        "ui/help-6/16.png",
+        "ui/help-6/17.png",
+        "ui/help-6/18.png",
+        "ui/help-6/19.png",
+        "ui/help-6/20.png",
+        "ui/help-6/21.png",
+        "ui/help-6/22.png",
+        "ui/help-6/23.png",
+        "ui/help-6/24.png",
+        "ui/help-6/25.png",
+        "ui/help-6/26.png",
+        "ui/help-6/27.png",
+        "ui/help-6/28.png",
+        "ui/help-6/29.png",
+        "ui/help-6/30.png",
+        "ui/help-6/31.png",
+        "ui/help-6/32.png",
+        "ui/help-6/33.png",
+        "ui/help-6/34.png",
+        "ui/help-6/35.png",
+        "ui/help-6/36.png",
+        "ui/help-6/37.png",
+        "ui/help-6/38.png",
+        "ui/help-6/39.png",
+        "ui/help-6/40.png",
+        "ui/help-6/41.png",
+        "ui/help-6/42.png",
+        "ui/help-6/43.png",
+        "ui/help-6/44.png",
+        "ui/help-6/45.png",
+        "ui/help-6/46.png",
+        "ui/help-6/47.png",
+        "ui/help-6/48.png",
+        "ui/help-6/49.png",
+        "ui/help-6/50.png",
+        "ui/help-6/51.png",
+        "ui/help-6/52.png",
+        "ui/help-6/53.png",
+        "ui/help-6/54.png",
+        "ui/help-6/55.png",
+        "ui/help-6/56.png",
+        "ui/help-6/57.png",
+        "ui/help-6/58.png",
+        "ui/help-6/59.png",
+        "ui/help-6/60.png",
+        "ui/help-6/61.png",
+        "ui/help-6/62.png",
+        "ui/help-6/63.png",
+        "ui/help-6/64.png",
+        "ui/help-6/65.png",
+        "ui/help-6/66.png",
+        "ui/help-6/67.png",
+        "ui/help-6/68.png",
+        "ui/help-6/69.png",
+        "ui/help-6/70.png",
+        "ui/help-6/71.png",
+        "ui/help-6/72.png",
+        "ui/help-6/73.png",
+        "ui/help-6/74.png",
+        "ui/help-6/75.png",
+        "ui/help-6/76.png",
+        "ui/help-6/77.png",
+        "ui/help-6/78.png",
+        "ui/help-6/79.png",
+        "ui/help-6/80.png",
+        "ui/help-6/81.png",
+        "ui/help-6/82.png",
+        "ui/help-6/83.png",
+        "ui/help-6/84.png",
+        "ui/help-6/85.png",
+        "ui/help-6/86.png",
+        "ui/help-6/87.png",
+        "ui/help-6/88.png",
+        "ui/help-6/89.png",
+        "ui/help-6/90.png",
+        "ui/help-6/91.png",
+        "ui/help-6/92.png",
+        "ui/help-6/93.png",
+        "ui/help-6/94.png",
+        "ui/help-6/95.png"
+      ]
+    },
+    "offline-message": {
+      "source_id": 276,
+      "source_frame": 1,
+      "x": -124.0,
+      "y": -28.0,
+      "frames": [
+        "ui/offline-message/1.png"
+      ]
+    },
+    "ending-panel": {
+      "source_id": 2091,
+      "source_frame": 1,
+      "x": 97.0,
+      "y": 5.0,
+      "frames": [
+        "ui/ending-panel/1.png"
+      ]
+    },
+    "button-118_over": {
+      "source_id": 118,
+      "source_frame": 1,
+      "x": 0.0,
+      "y": 0.0,
+      "frames": [
+        "ui/button-118_over/1.png"
+      ]
+    },
+    "button-118_up": {
+      "source_id": 118,
+      "source_frame": 1,
+      "x": 0.0,
+      "y": 0.0,
+      "frames": [
+        "ui/button-118_up/1.png"
+      ]
+    },
+    "button-1754_over": {
+      "source_id": 1754,
+      "source_frame": 10,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1754_over/1.png"
+      ]
+    },
+    "button-1754_up": {
+      "source_id": 1754,
+      "source_frame": 1,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1754_up/1.png"
+      ]
+    },
+    "button-1757_over": {
+      "source_id": 1757,
+      "source_frame": 10,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1757_over/1.png"
+      ]
+    },
+    "button-1757_up": {
+      "source_id": 1757,
+      "source_frame": 1,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1757_up/1.png"
+      ]
+    },
+    "button-1760_over": {
+      "source_id": 1760,
+      "source_frame": 10,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1760_over/1.png"
+      ]
+    },
+    "button-1760_up": {
+      "source_id": 1760,
+      "source_frame": 1,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1760_up/1.png"
+      ]
+    },
+    "button-1763_over": {
+      "source_id": 1763,
+      "source_frame": 10,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1763_over/1.png"
+      ]
+    },
+    "button-1763_up": {
+      "source_id": 1763,
+      "source_frame": 1,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1763_up/1.png"
+      ]
+    },
+    "button-1766_over": {
+      "source_id": 1766,
+      "source_frame": 10,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1766_over/1.png"
+      ]
+    },
+    "button-1766_up": {
+      "source_id": 1766,
+      "source_frame": 1,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1766_up/1.png"
+      ]
+    },
+    "button-1769_over": {
+      "source_id": 1769,
+      "source_frame": 10,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1769_over/1.png"
+      ]
+    },
+    "button-1769_up": {
+      "source_id": 1769,
+      "source_frame": 1,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1769_up/1.png"
+      ]
+    },
+    "button-1775_over": {
+      "source_id": 1775,
+      "source_frame": 10,
+      "x": -65.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1775_over/1.png"
+      ]
+    },
+    "button-1775_up": {
+      "source_id": 1775,
+      "source_frame": 1,
+      "x": -65.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1775_up/1.png"
+      ]
+    },
+    "button-1780_over": {
+      "source_id": 1780,
+      "source_frame": 10,
+      "x": -65.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1780_over/1.png"
+      ]
+    },
+    "button-1780_up": {
+      "source_id": 1780,
+      "source_frame": 1,
+      "x": -65.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1780_up/1.png"
+      ]
+    },
+    "button-1785_over": {
+      "source_id": 1785,
+      "source_frame": 10,
+      "x": -65.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1785_over/1.png"
+      ]
+    },
+    "button-1785_up": {
+      "source_id": 1785,
+      "source_frame": 1,
+      "x": -65.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1785_up/1.png"
+      ]
+    },
+    "button-1790_over": {
+      "source_id": 1790,
+      "source_frame": 10,
+      "x": -65.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1790_over/1.png"
+      ]
+    },
+    "button-1790_up": {
+      "source_id": 1790,
+      "source_frame": 1,
+      "x": -65.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1790_up/1.png"
+      ]
+    },
+    "button-1794_over": {
+      "source_id": 1794,
+      "source_frame": 10,
+      "x": -65.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1794_over/1.png"
+      ]
+    },
+    "button-1794_up": {
+      "source_id": 1794,
+      "source_frame": 1,
+      "x": -65.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1794_up/1.png"
+      ]
+    },
+    "button-1797_over": {
+      "source_id": 1797,
+      "source_frame": 10,
+      "x": -65.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1797_over/1.png"
+      ]
+    },
+    "button-1797_up": {
+      "source_id": 1797,
+      "source_frame": 1,
+      "x": -65.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1797_up/1.png"
+      ]
+    },
+    "button-1798_over": {
+      "source_id": 1798,
+      "source_frame": 10,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1798_over/1.png"
+      ]
+    },
+    "button-1798_up": {
+      "source_id": 1798,
+      "source_frame": 1,
+      "x": -110.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1798_up/1.png"
+      ]
+    },
+    "button-1803_over": {
+      "source_id": 1803,
+      "source_frame": 10,
+      "x": -74.0,
+      "y": -12.0,
+      "frames": [
+        "ui/button-1803_over/1.png"
+      ]
+    },
+    "button-1803_up": {
+      "source_id": 1803,
+      "source_frame": 1,
+      "x": -74.0,
+      "y": -12.0,
+      "frames": [
+        "ui/button-1803_up/1.png"
+      ]
+    },
+    "button-1808_over": {
+      "source_id": 1808,
+      "source_frame": 10,
+      "x": -11.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1808_over/1.png"
+      ]
+    },
+    "button-1808_up": {
+      "source_id": 1808,
+      "source_frame": 1,
+      "x": -11.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1808_up/1.png"
+      ]
+    },
+    "button-1811_over": {
+      "source_id": 1811,
+      "source_frame": 10,
+      "x": -11.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1811_over/1.png"
+      ]
+    },
+    "button-1811_up": {
+      "source_id": 1811,
+      "source_frame": 1,
+      "x": -11.0,
+      "y": -11.0,
+      "frames": [
+        "ui/button-1811_up/1.png"
+      ]
+    },
+    "button-1903_over": {
+      "source_id": 1903,
+      "source_frame": 10,
+      "x": -22.0,
+      "y": -10.0,
+      "frames": [
+        "ui/button-1903_over/1.png"
+      ]
+    },
+    "button-1903_up": {
+      "source_id": 1903,
+      "source_frame": 1,
+      "x": -10.0,
+      "y": -10.0,
+      "frames": [
+        "ui/button-1903_up/1.png"
+      ]
+    },
+    "button-1909_over": {
+      "source_id": 1909,
+      "source_frame": 10,
+      "x": -18.0,
+      "y": -10.0,
+      "frames": [
+        "ui/button-1909_over/1.png"
+      ]
+    },
+    "button-1909_up": {
+      "source_id": 1909,
+      "source_frame": 1,
+      "x": -10.0,
+      "y": -10.0,
+      "frames": [
+        "ui/button-1909_up/1.png"
+      ]
+    },
+    "button-1919_off_over": {
+      "source_id": 1919,
+      "source_frame": 30,
+      "x": -16.0,
+      "y": -10.0,
+      "frames": [
+        "ui/button-1919_off_over/1.png"
+      ]
+    },
+    "button-1919_off_up": {
+      "source_id": 1919,
+      "source_frame": 20,
+      "x": -10.0,
+      "y": -10.0,
+      "frames": [
+        "ui/button-1919_off_up/1.png"
+      ]
+    },
+    "button-1919_on_over": {
+      "source_id": 1919,
+      "source_frame": 10,
+      "x": -16.0,
+      "y": -10.0,
+      "frames": [
+        "ui/button-1919_on_over/1.png"
+      ]
+    },
+    "button-1919_on_up": {
+      "source_id": 1919,
+      "source_frame": 1,
+      "x": -10.0,
+      "y": -10.0,
+      "frames": [
+        "ui/button-1919_on_up/1.png"
+      ]
+    },
+    "button-1927_off_over": {
+      "source_id": 1927,
+      "source_frame": 30,
+      "x": -24.5,
+      "y": -10.0,
+      "frames": [
+        "ui/button-1927_off_over/1.png"
+      ]
+    },
+    "button-1927_off_up": {
+      "source_id": 1927,
+      "source_frame": 20,
+      "x": -10.0,
+      "y": -10.0,
+      "frames": [
+        "ui/button-1927_off_up/1.png"
+      ]
+    },
+    "button-1927_on_over": {
+      "source_id": 1927,
+      "source_frame": 10,
+      "x": -24.5,
+      "y": -10.0,
+      "frames": [
+        "ui/button-1927_on_over/1.png"
+      ]
+    },
+    "button-1927_on_up": {
+      "source_id": 1927,
+      "source_frame": 1,
+      "x": -10.0,
+      "y": -10.0,
+      "frames": [
+        "ui/button-1927_on_up/1.png"
+      ]
+    },
+    "level-0-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-0-up/1.png"
+      ]
+    },
+    "level-1-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-1-up/1.png"
+      ]
+    },
+    "level-1-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-1-over/1.png"
+      ]
+    },
+    "level-2-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-2-up/1.png"
+      ]
+    },
+    "level-2-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-2-over/1.png"
+      ]
+    },
+    "level-3-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-3-up/1.png"
+      ]
+    },
+    "level-3-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-3-over/1.png"
+      ]
+    },
+    "level-4-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-4-up/1.png"
+      ]
+    },
+    "level-4-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-4-over/1.png"
+      ]
+    },
+    "level-5-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-5-up/1.png"
+      ]
+    },
+    "level-5-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-5-over/1.png"
+      ]
+    },
+    "level-6-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-6-up/1.png"
+      ]
+    },
+    "level-6-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-6-over/1.png"
+      ]
+    },
+    "level-7-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-7-up/1.png"
+      ]
+    },
+    "level-7-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-7-over/1.png"
+      ]
+    },
+    "level-8-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-8-up/1.png"
+      ]
+    },
+    "level-8-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-8-over/1.png"
+      ]
+    },
+    "level-9-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-9-up/1.png"
+      ]
+    },
+    "level-9-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-9-over/1.png"
+      ]
+    },
+    "level-10-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-10-up/1.png"
+      ]
+    },
+    "level-10-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-10-over/1.png"
+      ]
+    },
+    "level-11-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-11-up/1.png"
+      ]
+    },
+    "level-11-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-11-over/1.png"
+      ]
+    },
+    "level-12-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-12-up/1.png"
+      ]
+    },
+    "level-12-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-12-over/1.png"
+      ]
+    },
+    "level-13-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-13-up/1.png"
+      ]
+    },
+    "level-13-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-13-over/1.png"
+      ]
+    },
+    "level-14-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-14-up/1.png"
+      ]
+    },
+    "level-14-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-14-over/1.png"
+      ]
+    },
+    "level-15-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-15-up/1.png"
+      ]
+    },
+    "level-15-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-15-over/1.png"
+      ]
+    },
+    "level-16-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-16-up/1.png"
+      ]
+    },
+    "level-16-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-16-over/1.png"
+      ]
+    },
+    "level-17-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-17-up/1.png"
+      ]
+    },
+    "level-17-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-17-over/1.png"
+      ]
+    },
+    "level-18-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-18-up/1.png"
+      ]
+    },
+    "level-18-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-18-over/1.png"
+      ]
+    },
+    "level-19-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-19-up/1.png"
+      ]
+    },
+    "level-19-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-19-over/1.png"
+      ]
+    },
+    "level-20-up": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-20-up/1.png"
+      ]
+    },
+    "level-20-over": {
+      "source_id": 116,
+      "source_frame": 1,
+      "x": -21.0,
+      "y": -16.0,
+      "frames": [
+        "ui/level-20-over/1.png"
+      ]
+    }
+  },
+  "screens": {
+    "intro": {
+      "source_id": 0,
+      "source_frame": 21,
+      "buttons": [
+        {
+          "id": 1775,
+          "action": "select",
+          "x": 54.0,
+          "y": 370.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1780,
+          "action": "scores",
+          "x": 190.0,
+          "y": 370.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1785,
+          "action": "credits",
+          "x": 464.0,
+          "y": 370.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1790,
+          "action": "help",
+          "x": 331.0,
+          "y": 370.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 118,
+          "action": "nitrome",
+          "x": 207.05,
+          "y": 387.0,
+          "scale_x": 0.9923248,
+          "scale_y": 0.079055786
+        }
+      ]
+    },
+    "title": {
+      "source_id": 0,
+      "source_frame": 31,
+      "buttons": [
+        {
+          "id": 1775,
+          "action": "select",
+          "x": 54.0,
+          "y": 370.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1780,
+          "action": "scores",
+          "x": 190.0,
+          "y": 370.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1785,
+          "action": "credits",
+          "x": 464.0,
+          "y": 370.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1790,
+          "action": "help",
+          "x": 331.0,
+          "y": 370.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 118,
+          "action": "nitrome",
+          "x": 207.05,
+          "y": 387.0,
+          "scale_x": 0.9923248,
+          "scale_y": 0.079055786
+        },
+        {
+          "id": 1919,
+          "action": "music",
+          "x": 504.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1927,
+          "action": "effects",
+          "x": 524.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "credits": {
+      "source_id": 0,
+      "source_frame": 41,
+      "buttons": [
+        {
+          "id": 1794,
+          "action": "title",
+          "x": 275.0,
+          "y": 372.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 118,
+          "action": "nitrome",
+          "x": 205.0,
+          "y": 75.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 118,
+          "action": "nitrome",
+          "x": 207.05,
+          "y": 387.0,
+          "scale_x": 0.9923248,
+          "scale_y": 0.079055786
+        },
+        {
+          "id": 1919,
+          "action": "music",
+          "x": 504.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1927,
+          "action": "effects",
+          "x": 524.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "help": {
+      "source_id": 0,
+      "source_frame": 51,
+      "buttons": [
+        {
+          "id": 1794,
+          "action": "title",
+          "x": 275.0,
+          "y": 372.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 118,
+          "action": "nitrome",
+          "x": 207.05,
+          "y": 387.0,
+          "scale_x": 0.9923248,
+          "scale_y": 0.079055786
+        },
+        {
+          "id": 1919,
+          "action": "music",
+          "x": 504.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1927,
+          "action": "effects",
+          "x": 524.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "scores": {
+      "source_id": 0,
+      "source_frame": 61,
+      "buttons": [
+        {
+          "id": 1794,
+          "action": "title",
+          "x": 275.0,
+          "y": 372.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 118,
+          "action": "nitrome",
+          "x": 207.05,
+          "y": 387.0,
+          "scale_x": 0.9923248,
+          "scale_y": 0.079055786
+        },
+        {
+          "id": 1919,
+          "action": "music",
+          "x": 504.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1927,
+          "action": "effects",
+          "x": 524.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "select": {
+      "source_id": 0,
+      "source_frame": 81,
+      "buttons": [
+        {
+          "id": 1794,
+          "action": "title",
+          "x": 275.0,
+          "y": 372.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1797,
+          "action": "play",
+          "x": 275.0,
+          "y": 345.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 118,
+          "action": "nitrome",
+          "x": 207.05,
+          "y": 387.0,
+          "scale_x": 0.9923248,
+          "scale_y": 0.079055786
+        },
+        {
+          "id": 1919,
+          "action": "music",
+          "x": 504.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1927,
+          "action": "effects",
+          "x": 524.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "ending": {
+      "source_id": 0,
+      "source_frame": 91,
+      "buttons": [
+        {
+          "id": 118,
+          "action": "nitrome",
+          "x": 207.05,
+          "y": 387.0,
+          "scale_x": 0.9923248,
+          "scale_y": 0.079055786
+        },
+        {
+          "id": 1919,
+          "action": "music",
+          "x": 504.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1927,
+          "action": "effects",
+          "x": 524.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "complete": {
+      "source_id": 1896,
+      "source_frame": 2,
+      "buttons": [
+        {
+          "id": 1754,
+          "action": "select",
+          "x": 0.0,
+          "y": 114.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1757,
+          "action": "next",
+          "x": 0.0,
+          "y": 85.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "dead": {
+      "source_id": 1896,
+      "source_frame": 16,
+      "buttons": [
+        {
+          "id": 1760,
+          "action": "retry",
+          "x": 0.0,
+          "y": 53.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1763,
+          "action": "submit",
+          "x": 0.0,
+          "y": 83.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1766,
+          "action": "quit",
+          "x": 0.0,
+          "y": 113.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "final": {
+      "source_id": 1896,
+      "source_frame": 30,
+      "buttons": [
+        {
+          "id": 1769,
+          "action": "ending",
+          "x": 0.0,
+          "y": 113.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "paused": {
+      "source_id": 1896,
+      "source_frame": 46,
+      "buttons": [
+        {
+          "id": 1798,
+          "action": "resume",
+          "x": 0.0,
+          "y": 30.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1766,
+          "action": "quit",
+          "x": 0.0,
+          "y": 60.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "game-help": {
+      "source_id": 1896,
+      "source_frame": 61,
+      "buttons": [
+        {
+          "id": 1803,
+          "action": "resume",
+          "x": 0.0,
+          "y": 151.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "help-1": {
+      "source_id": 1894,
+      "source_frame": 1,
+      "buttons": [
+        {
+          "id": 1808,
+          "action": "previous-help",
+          "x": -169.0,
+          "y": -14.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1811,
+          "action": "next-help",
+          "x": 167.0,
+          "y": -14.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "help-2": {
+      "source_id": 1894,
+      "source_frame": 2,
+      "buttons": [
+        {
+          "id": 1808,
+          "action": "previous-help",
+          "x": -169.0,
+          "y": -14.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1811,
+          "action": "next-help",
+          "x": 167.0,
+          "y": -14.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "help-3": {
+      "source_id": 1894,
+      "source_frame": 3,
+      "buttons": [
+        {
+          "id": 1808,
+          "action": "previous-help",
+          "x": -169.0,
+          "y": -14.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1811,
+          "action": "next-help",
+          "x": 167.0,
+          "y": -14.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "help-4": {
+      "source_id": 1894,
+      "source_frame": 4,
+      "buttons": [
+        {
+          "id": 1808,
+          "action": "previous-help",
+          "x": -169.0,
+          "y": -14.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1811,
+          "action": "next-help",
+          "x": 167.0,
+          "y": -14.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "help-5": {
+      "source_id": 1894,
+      "source_frame": 5,
+      "buttons": [
+        {
+          "id": 1808,
+          "action": "previous-help",
+          "x": -169.0,
+          "y": -14.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1811,
+          "action": "next-help",
+          "x": 167.0,
+          "y": -14.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "help-6": {
+      "source_id": 1894,
+      "source_frame": 6,
+      "buttons": [
+        {
+          "id": 1808,
+          "action": "previous-help",
+          "x": -169.0,
+          "y": -14.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1811,
+          "action": "next-help",
+          "x": 167.0,
+          "y": -14.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "offline-message": {
+      "source_id": 276,
+      "source_frame": 1,
+      "buttons": []
+    },
+    "ending-panel": {
+      "source_id": 2091,
+      "source_frame": 1,
+      "buttons": [
+        {
+          "id": 1794,
+          "action": "title",
+          "x": 257.0,
+          "y": 296.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1763,
+          "action": "submit",
+          "x": 257.0,
+          "y": 245.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ]
+    },
+    "hud": {
+      "buttons": [
+        {
+          "id": 1903,
+          "action": "pause",
+          "x": 484.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1909,
+          "action": "game-help",
+          "x": 464.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1919,
+          "action": "music",
+          "x": 504.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        },
+        {
+          "id": 1927,
+          "action": "effects",
+          "x": 524.0,
+          "y": 15.0,
+          "scale_x": 1.0,
+          "scale_y": 1.0
+        }
+      ],
+      "source_frame": 101,
+      "source_id": 0
+    }
+  },
+  "popup_in": [
+    550.0,
+    421.1,
+    309.4,
+    214.85,
+    137.5,
+    77.35,
+    34.4,
+    8.6,
+    0.0
+  ],
+  "popup_out": [
+    0.0,
+    -8.6,
+    -34.4,
+    -77.35,
+    -137.5,
+    -214.85,
+    -309.4,
+    -421.1,
+    -550.0
+  ],
+  "ending_panel": [
+    {
+      "y": 56.0,
+      "alpha": 0.0,
+      "x": 18.0
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 0.0703125,
+      "x": 17.94999999999999
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 0.14453125,
+      "x": 17.94999999999999
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 0.21484375,
+      "x": 17.94999999999999
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 0.28515625,
+      "x": 17.94999999999999
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 0.35546875,
+      "x": 17.94999999999999
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 0.4296875,
+      "x": 17.94999999999999
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 0.5,
+      "x": 17.94999999999999
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 0.5703125,
+      "x": 17.94999999999999
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 0.64453125,
+      "x": 17.94999999999999
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 0.71484375,
+      "x": 17.94999999999999
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 0.78515625,
+      "x": 17.94999999999999
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 0.85546875,
+      "x": 17.94999999999999
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 0.9296875,
+      "x": 17.94999999999999
+    },
+    {
+      "y": 55.94999999999999,
+      "alpha": 1.0,
+      "x": 17.94999999999999
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "y": 280.0,
+      "scale_x": 0.98851013,
+      "x": 66.0
+    },
+    {
+      "level": 2,
+      "y": 244.0,
+      "scale_x": 0.98851013,
+      "x": 66.0
+    },
+    {
+      "level": 3,
+      "y": 208.0,
+      "scale_x": 0.98851013,
+      "x": 66.0
+    },
+    {
+      "level": 4,
+      "y": 208.0,
+      "scale_x": 0.98851013,
+      "x": 112.0
+    },
+    {
+      "level": 5,
+      "y": 208.0,
+      "scale_x": 0.98851013,
+      "x": 158.0
+    },
+    {
+      "level": 6,
+      "y": 172.0,
+      "scale_x": 0.98851013,
+      "x": 158.0
+    },
+    {
+      "level": 7,
+      "y": 172.0,
+      "scale_x": 0.98851013,
+      "x": 204.0
+    },
+    {
+      "level": 8,
+      "y": 172.0,
+      "scale_x": 0.98851013,
+      "x": 250.0
+    },
+    {
+      "level": 9,
+      "y": 208.0,
+      "scale_x": 0.98851013,
+      "x": 250.0
+    },
+    {
+      "level": 10,
+      "y": 244.0,
+      "scale_x": 0.98851013,
+      "x": 250.0
+    },
+    {
+      "level": 11,
+      "y": 280.0,
+      "scale_x": 0.98851013,
+      "x": 250.0
+    },
+    {
+      "level": 12,
+      "y": 280.0,
+      "scale_x": 0.98851013,
+      "x": 296.0
+    },
+    {
+      "level": 13,
+      "y": 280.0,
+      "scale_x": 0.98851013,
+      "x": 342.0
+    },
+    {
+      "level": 14,
+      "y": 244.0,
+      "scale_x": 0.98851013,
+      "x": 342.0
+    },
+    {
+      "level": 15,
+      "y": 208.0,
+      "scale_x": 0.98851013,
+      "x": 342.0
+    },
+    {
+      "level": 16,
+      "y": 208.0,
+      "scale_x": 0.98851013,
+      "x": 388.0
+    },
+    {
+      "level": 17,
+      "y": 208.0,
+      "scale_x": 0.98851013,
+      "x": 434.0
+    },
+    {
+      "level": 18,
+      "y": 172.0,
+      "scale_x": 0.98851013,
+      "x": 434.0
+    },
+    {
+      "level": 19,
+      "y": 172.0,
+      "scale_x": 0.98851013,
+      "x": 480.0
+    },
+    {
+      "level": 20,
+      "y": 136.0,
+      "scale_x": 0.98851013,
+      "x": 480.0
+    }
+  ]
+}

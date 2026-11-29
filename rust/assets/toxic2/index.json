@@ -1,0 +1,182 @@
+[
+  {
+    "level": 1,
+    "secret": false,
+    "filename": "level01.xml",
+    "original": "f9be9c8a2a1656d0ef0a9a40cb49a709.xml"
+  },
+  {
+    "level": 2,
+    "secret": false,
+    "filename": "level02.xml",
+    "original": "abbe0bca2fec9dc9453058c837551bc7.xml"
+  },
+  {
+    "level": 3,
+    "secret": false,
+    "filename": "level03.xml",
+    "original": "519f1207b25621fdff076fd91763ef74.xml"
+  },
+  {
+    "level": 4,
+    "secret": false,
+    "filename": "level04.xml",
+    "original": "1742e9c5052a2258b3baf0955fce6eba.xml"
+  },
+  {
+    "level": 5,
+    "secret": false,
+    "filename": "level05.xml",
+    "original": "34e5bd7dc1509d25cf6907e67225e262.xml"
+  },
+  {
+    "level": 6,
+    "secret": false,
+    "filename": "level06.xml",
+    "original": "8183e73763b493ab03e4c58ef7e8751f.xml"
+  },
+  {
+    "level": 7,
+    "secret": false,
+    "filename": "level07.xml",
+    "original": "aa397c9a949b9aac3bb29bd2ab08d554.xml"
+  },
+  {
+    "level": 8,
+    "secret": false,
+    "filename": "level08.xml",
+    "original": "480edbf6d24c8b0ba4b07369f5d24b8a.xml"
+  },
+  {
+    "level": 9,
+    "secret": false,
+    "filename": "level09.xml",
+    "original": "7c88e02a7d9d9f5a9d0c06956849f6a4.xml"
+  },
+  {
+    "level": 10,
+    "secret": false,
+    "filename": "level10.xml",
+    "original": "5d112e837ccef7011a10fa3a513acdf9.xml"
+  },
+  {
+    "level": 11,
+    "secret": false,
+    "filename": "level11.xml",
+    "original": "d99e1a630d935e56bf1de6c15f4b5eb7.xml"
+  },
+  {
+    "level": 12,
+    "secret": false,
+    "filename": "level12.xml",
+    "original": "a56d01a5cf95ec3e6af088c7abca7917.xml"
+  },
+  {
+    "level": 13,
+    "secret": false,
+    "filename": "level13.xml",
+    "original": "46ba50d9efd5231adf4dee7998a3f698.xml"
+  },
+  {
+    "level": 14,
+    "secret": false,
+    "filename": "level14.xml",
+    "original": "74f3094ce20eb8ef8f262864b24949d6.xml"
+  },
+  {
+    "level": 15,
+    "secret": false,
+    "filename": "level15.xml",
+    "original": "b4e8d9bdb0a22bd1b89e0a7b4155b427.xml"
+  },
+  {
+    "level": 16,
+    "secret": false,
+    "filename": "level16.xml",
+    "original": "83c24e1aec7ad2dca282efac7a271317.xml"
+  },
+  {
+    "level": 17,
+    "secret": false,
+    "filename": "level17.xml",
+    "original": "95d0c2311e8b07018d233d3beed6644f.xml"
+  },
+  {
+    "level": 18,
+    "secret": false,
+    "filename": "level18.xml",
+    "original": "b199d5388e03b441f49523dcdf4a6511.xml"
+  },
+  {
+    "level": 19,
+    "secret": false,
+    "filename": "level19.xml",
+    "original": "abfd2fa3cd3712a4b68d281b1e15e28c.xml"
+  },
+  {
+    "level": 20,
+    "secret": false,
+    "filename": "level20.xml",
+    "original": "bf8a608a467ea50878cd75a120f0df66.xml"
+  },
+  {
+    "level": 2,
+    "secret": true,
+    "filename": "secret02.xml",
+    "original": "b285f4603c031ca67666e6a6ab0fe879.xml"
+  },
+  {
+    "level": 6,
+    "secret": true,
+    "filename": "secret06.xml",
+    "original": "30314521fe88ac0224b8cbc1b041dfda.xml"
+  },
+  {
+    "level": 7,
+    "secret": true,
+    "filename": "secret07.xml",
+    "original": "a4d9b8fad5f6cbe558a3f38cc7be7004.xml"
+  },
+  {
+    "level": 9,
+    "secret": true,
+    "filename": "secret09.xml",
+    "original": "057d543bb933af3d90650b2418900eac.xml"
+  },
+  {
+    "level": 12,
+    "secret": true,
+    "filename": "secret12.xml",
+    "original": "ccd235b8d851da82857923b2da61a23d.xml"
+  },
+  {
+    "level": 13,
+    "secret": true,
+    "filename": "secret13.xml",
+    "original": "8da219241b804970330afd4a37a99355.xml"
+  },
+  {
+    "level": 16,
+    "secret": true,
+    "filename": "secret16.xml",
+    "original": "6e6f1dce9f28f53357a23043be0040c2.xml"
+  },
+  {
+    "level": 17,
+    "secret": true,
+    "filename": "secret17.xml",
+    "original": "2865b6a6d45931791da45d0df8af3a53.xml"
+  },
+  {
+    "level": 18,
+    "secret": true,
+    "filename": "secret18.xml",
+    "original": "612d1acd874697e02e492dc082d3439d.xml"
+  },
+  {
+    "level": 20,
+    "secret": true,
+    "filename": "secret20.xml",
+    "original": "0226a63810efe89c0a8f3374042e6746.xml"
+  }
+]

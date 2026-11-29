@@ -1,0 +1,7 @@
+when hanging from the rope, use up or
+--- RECORDSEPARATOR ---
+"w" to climb up, and down or "s" to climb
+--- RECORDSEPARATOR ---
+down. use left and right or "a" and "d" to
+--- RECORDSEPARATOR ---
+swing each way.

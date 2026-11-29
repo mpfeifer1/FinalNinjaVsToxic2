@@ -1,0 +1,7 @@
+use the arrow keys or w, a, s, d to move
+--- RECORDSEPARATOR ---
+through the game. use left and right or
+--- RECORDSEPARATOR ---
+"a" and "d" to run. press up or "w" to
+--- RECORDSEPARATOR ---
+jump up.

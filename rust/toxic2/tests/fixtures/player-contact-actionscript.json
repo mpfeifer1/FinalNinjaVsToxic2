@@ -1,0 +1,193 @@
+{
+  "provenance": [
+    {
+      "path": "decomps/toxic2/scripts/__Packages/com/nitrome/toxic/Player.as",
+      "sha256": "a6cdff4484db53f1007fa66fccd934ca98dacafaedd8bb342c93866b769ae347"
+    },
+    {
+      "path": "decomps/toxic2/scripts/__Packages/com/nitrome/toxic/Global.as",
+      "sha256": "44212c0337e7bea2548388897b3c7baa006c3f7027337b532e7875104fe6ca60"
+    },
+    {
+      "path": "games/toxic2.swf",
+      "sha256": "6e6ea06d598b7cf5067dc351bc4ad6413273692d06359dffbb37c4d81d77cd97"
+    }
+  ],
+  "scope": "Actual Player.checkCollisions/startHit executed. Host bitmap overlap fixed to danger=true, acid=false; not pixel-overlap parity. Fan sprite trees independently audited for absence of actions/clip handlers/class initialization.",
+  "contact": [
+    {
+      "state": "STAND",
+      "cooldown": 0,
+      "damage": 1,
+      "sounds": 1,
+      "vy": -8,
+      "phase": "Jump",
+      "resultingCooldown": 60
+    },
+    {
+      "state": "STAND",
+      "cooldown": 1,
+      "damage": 0,
+      "sounds": 0,
+      "vy": 3,
+      "phase": "STAND",
+      "resultingCooldown": 1
+    },
+    {
+      "state": "STAND",
+      "cooldown": 59,
+      "damage": 0,
+      "sounds": 0,
+      "vy": 3,
+      "phase": "STAND",
+      "resultingCooldown": 59
+    },
+    {
+      "state": "STAND",
+      "cooldown": 60,
+      "damage": 0,
+      "sounds": 0,
+      "vy": 3,
+      "phase": "STAND",
+      "resultingCooldown": 60
+    },
+    {
+      "state": "JUMP",
+      "cooldown": 0,
+      "damage": 1,
+      "sounds": 1,
+      "vy": -8,
+      "phase": "Jump",
+      "resultingCooldown": 60
+    },
+    {
+      "state": "JUMP",
+      "cooldown": 1,
+      "damage": 0,
+      "sounds": 0,
+      "vy": 3,
+      "phase": "Jump",
+      "resultingCooldown": 1
+    },
+    {
+      "state": "JUMP",
+      "cooldown": 59,
+      "damage": 0,
+      "sounds": 0,
+      "vy": 3,
+      "phase": "Jump",
+      "resultingCooldown": 59
+    },
+    {
+      "state": "JUMP",
+      "cooldown": 60,
+      "damage": 0,
+      "sounds": 0,
+      "vy": 3,
+      "phase": "Jump",
+      "resultingCooldown": 60
+    },
+    {
+      "state": "FALL",
+      "cooldown": 0,
+      "damage": 1,
+      "sounds": 1,
+      "vy": -8,
+      "phase": "Jump",
+      "resultingCooldown": 60
+    },
+    {
+      "state": "FALL",
+      "cooldown": 1,
+      "damage": 0,
+      "sounds": 0,
+      "vy": 3,
+      "phase": "FALL",
+      "resultingCooldown": 1
+    },
+    {
+      "state": "FALL",
+      "cooldown": 59,
+      "damage": 0,
+      "sounds": 0,
+      "vy": 3,
+      "phase": "FALL",
+      "resultingCooldown": 59
+    },
+    {
+      "state": "FALL",
+      "cooldown": 60,
+      "damage": 0,
+      "sounds": 0,
+      "vy": 3,
+      "phase": "FALL",
+      "resultingCooldown": 60
+    },
+    {
+      "state": "WALL",
+      "cooldown": 0,
+      "damage": 1,
+      "sounds": 1,
+      "vy": -8,
+      "phase": "Jump",
+      "resultingCooldown": 60
+    },
+    {
+      "state": "WALL",
+      "cooldown": 1,
+      "damage": 0,
+      "sounds": 0,
+      "vy": 3,
+      "phase": "WALL",
+      "resultingCooldown": 1
+    },
+    {
+      "state": "WALL",
+      "cooldown": 59,
+      "damage": 0,
+      "sounds": 0,
+      "vy": 3,
+      "phase": "WALL",
+      "resultingCooldown": 59
+    },
+    {
+      "state": "WALL",
+      "cooldown": 60,
+      "damage": 0,
+      "sounds": 0,
+      "vy": 3,
+      "phase": "WALL",
+      "resultingCooldown": 60
+    }
+  ],
+  "fans": [
+    {
+      "tile": 186,
+      "timelines": [
+        {
+          "id": 2658,
+          "frames": 1
+        },
+        {
+          "id": 2657,
+          "frames": 3
+        }
+      ],
+      "playerLift": false
+    },
+    {
+      "tile": 187,
+      "timelines": [
+        {
+          "id": 2650,
+          "frames": 1
+        },
+        {
+          "id": 2649,
+          "frames": 3
+        }
+      ],
+      "playerLift": false
+    }
+  ]
+}

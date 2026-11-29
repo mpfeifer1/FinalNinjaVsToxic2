@@ -1,0 +1,11 @@
+stop();
+--- RECORDSEPARATOR ---
+intro.addEventListener(Event.COMPLETE, 
+--- RECORDSEPARATOR ---
+introComplete);
+--- RECORDSEPARATOR ---
+function introComplete(e:Event):void {
+--- RECORDSEPARATOR ---
+    gotoAndPlay("nitrome");
+--- RECORDSEPARATOR ---
+}

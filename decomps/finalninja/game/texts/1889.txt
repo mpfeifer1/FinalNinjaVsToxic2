@@ -1,0 +1,5 @@
+press towards a wall when falling to
+--- RECORDSEPARATOR ---
+begin a wall slide. then press away
+--- RECORDSEPARATOR ---
+from the wall to do a wall jump.

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns:ffdec="https://www.free-decompiler.com/flash" xmlns:xlink="http://www.w3.org/1999/xlink" ffdec:objectType="shape" height="60.8px" width="36.1px" xmlns="http://www.w3.org/2000/svg">
+  <g transform="matrix(1.0, 0.0, 0.0, 1.0, -20.25, -0.5)">
+    <pattern height="20" id="PatternID_2346_1" overflow="visible" patternTransform="matrix(1.0, 0.0, 0.0, 1.0, 36.35, 41.3)" patternUnits="userSpaceOnUse" viewBox="0 0 20 20" width="20">
+      <image height="20" style="image-rendering:optimizeSpeed; image-rendering:pixelated" width="20" xlink:href="data:image/PNG;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAA8ElEQVR4Xr2RsQ3CMBBFMwhSJERFQ4FER0dJxQIUKA0tI7AAAyAxASMxS9A/5Z/OZ58xTb70ldh3/8W+dN3MGgP/LQk+3q/xfLuqsYZZd5lQGrSwCriqLPzLyHgIJcUgoPb1GjSZDxvt1Q+nYxE6ZRJp0c4Hz37VJ26FZkXC1tuNng7vETQDoskW8USYpya0BOQ6A9JcM8wQ9/hRn0mA+8uiCMQ1h+dOzCtzxuxHtgokFBD/U7BnYREQCqHW2DM/IYRBEkADbWaj5onun6XY1IqSJp7Gwq1ZN8Cq9Ov+uhbUCqOkmUFv1l2mSdkMJ8+nL6qAw0lxX9XvAAAAAElFTkSuQmCC"/>
+    </pattern>
+    <path d="M36.35 41.3 L56.35 41.3 56.35 61.3 36.35 61.3 36.35 41.3" ffdec:fill-bitmapId="2345" fill-rule="evenodd" style="fill:url(#PatternID_2346_1)"/>
+    <pattern height="51" id="PatternID_2346_2" overflow="visible" patternTransform="matrix(1.0, 0.0, 0.0, 1.0, 20.25, 0.5)" patternUnits="userSpaceOnUse" viewBox="0 0 36 51" width="36">
+      <image height="51" style="image-rendering:optimizeSpeed; image-rendering:pixelated" width="36" xlink:href="data:image/PNG;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAzCAYAAAD/06q7AAACQElEQVR4Xu2WPUrEQBzFPYGVpbAgVjYKC4LoFoJ2Vha2FmJjY2Ep2AjaegDBE9hbew8P4Cmib8x/ePMyySSbT2QfPHYz+X/8mJkks7b2D5Ul3LuChrdP95XWeHIrlQK8vL+VWmPhy7sbZ6rZSC4JBbRwCqYMyoDgk/Oz2lAexKyFU2AaozBNgAqJdaCqrHU6gVFr05g1h2FqA1mwFunKqL242mwGg4S2YJavJhh2VC6YvQyUNlejz2x75n6PTo9dDv7nDpTNFweBubg2VscgqFFgA8KvOb/nlV2/7hcMqDozxSCx5toYM6NxniSX3nRNDKoKyGAsj5uXNNalSir72LjwULp0DMbLhHiFMSAdx1jupBwM/LB+WAnFRpyCRDZsIxBTlu09Z9nnd3KWYkAMw7OD37BNff0B/bouUGwjs2mJlpIDiQHx02YgCrMz33W2a54p6tFIhT3Ej3/MiLFkwGDf8CNOXlpRIIXiFyjiLNeg8rHWMKag4OPXVgAGY8ys8TB/9fMxk14vpQAgBoF9Ze8nPYYQlI/Lr1tJIfx4CsaAsK/4VUE1OpNvoEB6lEWsuU+o4FVQE8rn0XVnqgRSI57z6LozJYGGniGoEsgsT1brb1yVCkAMxWOItZzBgdS0RM6DAMXAbCz2MZY6naoAxQaIndMRm7tXFU4BbPsWIk4T+5KfgcQ3b1Bpc2c5tI0mDwIPvVwx+YMavX/GBYp4dE1m/5j0fD26pgs0SSj815tjaAWU0gqojhhqGpocUBP9AJNklDwJ7y6EAAAAAElFTkSuQmCC"/>
+    </pattern>
+    <path d="M56.25 0.5 L56.25 51.5 20.25 51.5 20.25 0.5 56.25 0.5" ffdec:fill-bitmapId="2344" fill-rule="evenodd" style="fill:url(#PatternID_2346_2)"/>
+  </g>
+</svg>
