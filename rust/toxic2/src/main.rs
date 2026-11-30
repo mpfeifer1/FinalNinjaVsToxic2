@@ -79,6 +79,8 @@ enum Screen {
 
 struct Renderer {
     atlas: Texture2D,
+    boss_hit: Material,
+    mother_atlas: Option<Texture2D>,
     environment: toxic2::environment::Environment,
     environment_atlas: Texture2D,
     backgrounds: BTreeMap<String, Texture2D>,
@@ -123,6 +125,46 @@ impl Renderer {
         environment_atlas.set_filter(FilterMode::Nearest);
         Self {
             atlas,
+            mother_atlas: Self::mother_texture(g),
+            boss_hit: load_material(
+                ShaderSource::Glsl {
+                    vertex: r#"#version 100
+attribute vec3 position;
+attribute vec2 texcoord;
+attribute vec4 color0;
+uniform mat4 Model;
+uniform mat4 Projection;
+varying lowp vec2 uv;
+varying lowp vec4 color;
+void main() {
+    gl_Position = Projection * Model * vec4(position, 1.0);
+    uv = texcoord;
+    color = color0 / 255.0;
+}"#,
+                    fragment: r#"#version 100
+precision lowp float;
+varying vec2 uv;
+varying vec4 color;
+uniform sampler2D Texture;
+void main() {
+    vec4 pixel = texture2D(Texture, uv);
+    pixel.r = 150.0 / 255.0;
+    gl_FragColor = pixel * color;
+}"#,
+                },
+                MaterialParams {
+                    pipeline_params: miniquad::PipelineParams {
+                        color_blend: Some(miniquad::BlendState::new(
+                            miniquad::Equation::Add,
+                            miniquad::BlendFactor::Value(miniquad::BlendValue::SourceAlpha),
+                            miniquad::BlendFactor::OneMinusValue(miniquad::BlendValue::SourceAlpha),
+                        )),
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                },
+            )
+            .expect("Boss hit color transform"),
             environment,
             environment_atlas,
             ui: a
@@ -173,6 +215,7 @@ impl Renderer {
         }
     }
     fn reset(&mut self, g: &Game) {
+        self.mother_atlas = Self::mother_texture(g);
         self.ground = Texture2D::from_rgba8(
             g.terrain.width as u16,
             g.terrain.height as u16,
@@ -186,6 +229,41 @@ impl Renderer {
         self.ground.set_filter(FilterMode::Nearest);
         self.solid.set_filter(FilterMode::Nearest);
         self.revision = g.terrain.revision;
+    }
+    fn mother_texture(g: &Game) -> Option<Texture2D> {
+        g.mother_assets.as_ref().map(|art| {
+            let texture = Texture2D::from_rgba8(
+                art.atlas.width() as u16,
+                art.atlas.height() as u16,
+                art.atlas.as_raw(),
+            );
+            texture.set_filter(FilterMode::Nearest);
+            texture
+        })
+    }
+    fn mother_sprite(
+        &self,
+        art: &toxic2::mother::MotherAssets,
+        sprite: toxic2::mother::Sprite,
+        camera: Vec2,
+    ) {
+        if let Some(texture) = &self.mother_atlas
+            && let Some(r) = art.frame(sprite.name, sprite.age)
+        {
+            let origin = vec2(sprite.x as f32, sprite.y as f32) - camera;
+            draw_texture_ex(
+                texture,
+                origin.x + r[4],
+                origin.y + r[5],
+                WHITE,
+                DrawTextureParams {
+                    rotation: sprite.rotation.to_radians() as f32,
+                    pivot: Some(origin),
+                    source: Some(Rect::new(r[0], r[1], r[2], r[3])),
+                    ..Default::default()
+                },
+            );
+        }
     }
     #[allow(clippy::too_many_arguments)]
     fn sprite(
@@ -338,6 +416,26 @@ impl Renderer {
                 WHITE,
             );
         }
+        if let Some(art) = &g.mother_assets {
+            for boss in g.entities.iter().filter_map(|e| e.mother.as_ref()) {
+                let (name, age) = boss.sprite();
+                if boss.flashing_red() {
+                    gl_use_material(&self.boss_hit);
+                }
+                self.mother_sprite(
+                    art,
+                    toxic2::mother::Sprite {
+                        name,
+                        age,
+                        x: boss.x,
+                        y: boss.y,
+                        rotation: 0.0,
+                    },
+                    vec2(cx, cy),
+                );
+                gl_use_default_material();
+            }
+        }
         draw_texture(&self.ground, -cx, -cy, WHITE);
         draw_texture(&self.solid, -cx, -cy, WHITE);
         for e in &g.entities {
@@ -360,7 +458,52 @@ impl Renderer {
                 }
                 continue;
             }
+            if let Some(boss) = &e.first_boss {
+                if !boss.removed {
+                    let (name, age) = boss.sprite();
+                    let elapsed = 120 - e.hurt.min(120);
+                    let red = e.hurt > 0 && elapsed >= 10 && elapsed % 10 < 5;
+                    if red {
+                        gl_use_material(&self.boss_hit);
+                    }
+                    self.sprite(
+                        a,
+                        name,
+                        "",
+                        age,
+                        e.x as f32 - cx,
+                        e.y as f32 - cy,
+                        false,
+                        WHITE,
+                    );
+                    if red {
+                        gl_use_default_material();
+                    }
+                }
+                continue;
+            }
+            if let Some(boss) = &e.mother {
+                let art = g.mother_assets.as_ref().unwrap();
+                for sprite in boss.sprites().into_iter().skip(1) {
+                    self.mother_sprite(art, sprite, vec2(cx, cy));
+                }
+                continue;
+            }
             if !e.alive {
+                continue;
+            }
+            if let Some(drip) = &e.drip {
+                let (name, age) = drip.sprite();
+                self.sprite(
+                    a,
+                    name,
+                    "",
+                    age,
+                    e.x as f32 - cx,
+                    e.y as f32 - cy,
+                    false,
+                    WHITE,
+                );
                 continue;
             }
             let (mut x, y) = (e.x as f32 - cx, e.y as f32 - cy);
@@ -623,6 +766,34 @@ impl Renderer {
                 );
                 continue;
             }
+            if let Some(boss) = g
+                .entities
+                .iter()
+                .filter_map(|e| e.mother.as_ref())
+                .find(|b| b.laser.active && b.x == x && b.y - 149.0 == y)
+            {
+                for (width, color) in [(5.0, 3_955_744u32), (3.0, 6_595_873), (1.0, 8_641_826)] {
+                    draw_line(
+                        x as f32 - cx,
+                        y as f32 - cy,
+                        ex as f32 - cx,
+                        ey as f32 - cy,
+                        width,
+                        Color::from_rgba((color >> 16) as u8, (color >> 8) as u8, color as u8, 255),
+                    );
+                }
+                self.sprite(
+                    a,
+                    "laser_spark",
+                    "",
+                    boss.laser.age,
+                    ex as f32 - cx,
+                    ey as f32 - cy,
+                    false,
+                    WHITE,
+                );
+                continue;
+            }
             draw_line(
                 x as f32 - cx,
                 y as f32 - cy,
@@ -695,6 +866,18 @@ impl Renderer {
                 WHITE,
             );
         }
+        for bullet in &g.boss_bullets {
+            self.sprite(
+                a,
+                bullet.sprite(),
+                "",
+                bullet.age,
+                bullet.x as f32 - cx,
+                bullet.y as f32 - cy,
+                false,
+                WHITE,
+            );
+        }
         let p = &g.player;
         if g.completion.is_some() || p.invulnerable == 0 || !p.invulnerable.is_multiple_of(3) {
             let state = if g.status == Status::Dead {
@@ -725,11 +908,21 @@ impl Renderer {
                 WHITE,
             );
         }
-        for blast in &g.blasts {
-            let name = format!(
-                "explosion{}",
-                if blast.kind == 100 { 1 } else { blast.kind }
+        for debris in &g.boss_debris {
+            self.sprite_rotated(
+                a,
+                &format!("debris_{}", debris.id),
+                "",
+                0,
+                debris.x as f32 - cx,
+                debris.y as f32 - cy,
+                false,
+                WHITE,
+                debris.rotation as f32,
             );
+        }
+        for blast in &g.blasts {
+            let name = format!("explosion{}", blast.kind);
             self.sprite(
                 a,
                 &name,
@@ -803,10 +996,20 @@ impl Renderer {
             );
         }
         if g.arena_active
-            && let Some(boss) = g
-                .entities
-                .iter()
-                .find(|e| matches!(e.id, 260 | 267) && e.alive)
+            && let Some(boss) = g.entities.iter().find(|e| {
+                matches!(e.id, 260 | 267)
+                    && e.alive
+                    && e.first_boss.as_ref().is_none_or(|boss| boss.stage > 0)
+                    && e.mother.as_ref().is_none_or(|boss| {
+                        !matches!(
+                            boss.state,
+                            toxic2::mother::State::Pre
+                                | toxic2::mother::State::DoorWait
+                                | toxic2::mother::State::Start
+                                | toxic2::mother::State::Grow
+                        )
+                    })
+            })
         {
             self.sprite(
                 a,
@@ -1027,7 +1230,7 @@ async fn run(
     if smoke.is_some() {
         if matches!(
             smoke_scene.as_deref(),
-            Some("conveyors" | "moving-laser" | "zapper" | "spider" | "boss-hud")
+            Some("conveyors" | "moving-laser" | "zapper" | "spider" | "boss-hud" | "goo")
         ) {
             let target = game
                 .entities
@@ -1041,6 +1244,8 @@ async fn run(
                         e.id == 241
                     } else if smoke_scene.as_deref() == Some("boss-hud") {
                         matches!(e.id, 260 | 267)
+                    } else if smoke_scene.as_deref() == Some("goo") {
+                        e.id == 901
                     } else {
                         (211..=222).contains(&e.id) && e.path.len() > 1
                     }
@@ -1056,6 +1261,15 @@ async fn run(
             game.player.vx = 0.0;
             game.player.vy = 0.0;
             game.player.invulnerable = u32::MAX;
+            if matches!(target.id, 260 | 267) {
+                game.player.x = target.x - 100.0;
+                game.player.y = (0..game.terrain.height)
+                    .skip((target.y - 64.0).max(0.0) as usize)
+                    .map(|y| y as f64)
+                    .find(|&y| toxic2::controller::on_ground(&game.terrain, game.player.x, y))
+                    .expect("Boss arena floor");
+                game.player.grounded = true;
+            }
             if target.id == 228 {
                 game.bombs.push(game::Bomb {
                     body: toxic2::bomb::BasicBomb::new(
@@ -1077,6 +1291,7 @@ async fn run(
                     digging: false,
                     dig_dir: (0.0, 1.0),
                     digger_animation: toxic2::digger::DiggerAnimation::default(),
+                    walker: toxic2::walker::Walker::default(),
                 });
             }
         }
@@ -1176,6 +1391,7 @@ async fn run(
                 digging: false,
                 dig_dir: (0.0, 1.0),
                 digger_animation: DiggerAnimation::default(),
+                walker: toxic2::walker::Walker::default(),
             });
         }
         game.player.invulnerable = u32::MAX;

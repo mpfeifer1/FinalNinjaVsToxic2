@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import zlib from "node:zlib";
+import { pathToFileURL } from "node:url";
 
 // Copy unassociated RGBA bytes, avoiding GDI+'s lossy premultiplication of
 // translucent original artwork each time the atlas is regenerated.
-function decode(file) {
+export function decode(file) {
   const png = fs.readFileSync(file), chunks = [];
   let width, height, channels;
   for (let at = 8; at < png.length;) {
@@ -55,24 +56,30 @@ function chunk(type, data) {
   result.writeUInt32BE((crc ^ 0xffffffff) >>> 0, result.length - 4);
   return result;
 }
-const [baseline, destination, manifestPath] = process.argv.slice(2);
-const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-const atlas = decode(baseline), stride = atlas.width * 4;
-atlas.pixels.fill(0, manifest.base_height * stride);
-for (const placement of manifest.placements) {
-  const image = decode(placement.file);
-  for (let y = 0; y < image.height; y++) {
-    image.pixels.copy(atlas.pixels, (placement.y + y) * stride + placement.x * 4, y * image.width * 4, (y + 1) * image.width * 4);
+export function encode({ width, height, pixels }) {
+  const stride = width * 4;
+  const raw = Buffer.allocUnsafe((stride + 1) * height);
+  for (let y = 0; y < height; y++) {
+    raw[y * (stride + 1)] = 0;
+    pixels.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
   }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width); header.writeUInt32BE(height, 4); header[8] = 8; header[9] = 6;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", header), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0)),
+  ]);
 }
-const raw = Buffer.allocUnsafe((stride + 1) * atlas.height);
-for (let y = 0; y < atlas.height; y++) {
-  raw[y * (stride + 1)] = 0;
-  atlas.pixels.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const [baseline, destination, manifestPath] = process.argv.slice(2);
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const atlas = decode(baseline), stride = atlas.width * 4;
+  atlas.pixels.fill(0, manifest.base_height * stride);
+  for (const placement of manifest.placements) {
+    const image = decode(placement.file);
+    for (let y = 0; y < image.height; y++) {
+      image.pixels.copy(atlas.pixels, (placement.y + y) * stride + placement.x * 4, y * image.width * 4, (y + 1) * image.width * 4);
+    }
+  }
+  fs.writeFileSync(destination, encode(atlas));
 }
-const header = Buffer.alloc(13);
-header.writeUInt32BE(atlas.width); header.writeUInt32BE(atlas.height, 4); header[8] = 8; header[9] = 6;
-fs.writeFileSync(destination, Buffer.concat([
-  Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-  chunk("IHDR", header), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0)),
-]));

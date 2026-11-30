@@ -1,0 +1,66 @@
+Toxic 2 level 10 boss artwork
+===========================
+
+Regenerate from the unchanged games\toxic2.swf and recovered timeline scripts:
+
+  .\tools\export-toxic-boss.ps1 -JavaExe <java.exe> -FfdecJar <ffdec.jar>
+  node .\tools\verify-toxic-boss.mjs .\tools\toxic-boss-work
+
+The ignored tools\toxic-boss-work directory caches FFDec's source XML,
+one-frame nested display-list snapshots, PNG/SVG renders and packing jobs.
+Delete that directory when replacing the original SWF. No Flash runtime,
+browser, dependency installation or hand-drawn replacement is required.
+
+Outputs: rust\assets\toxic2\boss1.png and boss1.json, plus standard sprite
+lookup entries in art.json/atlas.png. No Rust loader changes are needed.
+The standard atlas keeps its original size; new sprites occupy unregistered
+gaps. Integration verifies that all previously registered RGBA bytes survive.
+Boss entries can be regenerated/replaced without accumulating duplicate IDs.
+animations["boss1_" + state] has count, loop, frames, poses and events.
+Each frames entry is [atlas_x,atlas_y,width,height,registration_x,registration_y].
+Draw at boss position + registration offset, using the given atlas rectangle.
+Registration is already boss-local and includes every nested transform;
+do not apply poses.body again when drawing. Pose bounds/target are boss-local.
+The bounds are current vector display-list AABBs (including effects), not a
+replacement collision polygon. target is the center of that AABB, not an
+invented weak point. body is the hopping child's original registration, not
+its torso's center. FirstBoss uses its complete display-list bounds for
+MovieClip hit tests. Normal-state body offsets are [0,0].
+
+Frames/poses arrays are zero-based. Callback event frame numbers are Flash's
+one-based numbers: event at frame N occurs at animation age N-1.
+Non-looping state animations hold their final frame until simulation changes
+state. The stopped child callbacks execute once, not repeatedly while held.
+The two walking clips wrap every 30 frames: doWalk at frame1, allowWalk at30.
+Root638's stage3 does not replace stage2's sprite637 or its transform.
+
+Stage0 names start_left, start_right, wait and stage0_fall intentionally share
+the identical registered static original610 image. The original does not have
+directional stage0 labels or a separate intro falling animation.
+Later state names are crouch, jump, fall, land, walk_left, walk_right,
+minicrouch, minijump, minifall, miniland, jumpabout, fire and dead.
+The dead state is a transparent frame: debris/explosion belong to simulation.
+
+stage1 preserves all 365 original618 frames. checkNextStage runs at356;
+without a pending stage transition playback continues through365 and wraps.
+jumpabout preserves the first356 original630 frames; finishJumpAbout at356
+changes state before the remaining nine authored frames can play.
+Both clips retain their moving children's transforms and stopped landing
+animation frames. Nested stomp callbacks occur at54,127,200,273,346.
+The jumpabout debris_x_offset callbacks change on frames:
+  1:0, 48:-224, 121:128, 194:-128, 267:224, 340:0.
+Use boss.x + debris_x_offset, boss.y for its death explosion/debris origin,
+not the instantaneous animated sprite center during an airborne tween.
+
+fire shoots at9,45,81 from fixed boss-local markers:
+  bullet_1 [-25,-96], bullet_2 [0,-88], bullet_3 [25,-96].
+Their simulation direction IDs are respectively1,2,3.
+bullet_fire is original548's static normal state; bullet_finished is the
+16-frame child547 effect. finishFire removes the projectile at frame16.
+Bullet local scenery probes: left[-7,0], right[7,0], bottom[0,7].
+
+PNG pixels are packed without GDI+ premultiplication/re-encoding. Duplicate
+images share atlas rectangles but retain their own per-frame registration.
+The verifier checks source hash, state counts, callback timing, moving
+registration, debris offsets and transparent corpse. Supplying the work
+directory also compares every exported source RGBA byte with its atlas region.

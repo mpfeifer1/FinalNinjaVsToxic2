@@ -83,6 +83,7 @@ fn controller_accelerates_jumps_and_lands_without_sinking() {
             &a,
         );
     }
+
     assert_eq!(g.player.vx, 12.0);
     let floor = g.player.y;
     g.step(
@@ -101,6 +102,53 @@ fn controller_accelerates_jumps_and_lands_without_sinking() {
     assert_eq!(g.status, Status::Playing);
 }
 
+#[test]
+fn walking_over_a_shallow_gap_falls_instead_of_snapping_to_a_lower_floor() {
+    let (a, mut g) = arena(&[], false);
+    g.terrain.rectangle(200, 288, 48, 12, false);
+    g.player.x = 224.0;
+    g.player.y = 288.0;
+    g.player.vx = 0.0;
+    g.player.vy = 0.0;
+    g.player.grounded = true;
+    g.step(Input::default(), &a);
+    assert!(!g.player.grounded);
+    assert_eq!(g.player.y, 288.0);
+    assert_eq!(g.player.movement.phase, toxic2::controller::Phase::Fall);
+    g.step(Input::default(), &a);
+    assert_eq!(g.player.y, 289.0);
+    for _ in 0..10 {
+        g.step(Input::default(), &a);
+    }
+    assert!(g.player.grounded);
+    assert_eq!(g.player.y, 300.0);
+}
+
+#[test]
+fn a_nearby_ledge_only_supports_the_player_when_the_original_edge_rule_applies() {
+    let (a, mut g) = arena(&[], false);
+    g.terrain.rectangle(200, 288, 80, 12, false);
+    g.player.x = 205.0;
+    g.player.y = 288.0;
+    g.player.vy = 0.0;
+    g.player.grounded = true;
+    g.step(Input::default(), &a);
+    assert!(!g.player.grounded, "A shallow gap uses the center foot");
+
+    g.terrain.rectangle(200, 300, 80, 52, false);
+    g.player.x = 211.0;
+    g.player.y = 288.0;
+    g.player.vy = 0.0;
+    g.player.grounded = true;
+    g.step(Input::default(), &a);
+    assert!(
+        g.player.grounded,
+        "A deep ledge supports the outer foot at -12"
+    );
+    g.player.x = 212.0;
+    g.step(Input::default(), &a);
+    assert!(!g.player.grounded);
+}
 #[test]
 fn original_fuse_destroys_soft_ground_but_not_metal() {
     for ground in [true, false] {
@@ -376,10 +424,10 @@ fn all_original_maps_retain_objectives_bomb_stations_and_boss_exit_lifecycles() 
 }
 
 #[test]
-fn both_bosses_unlock_off_screen_on_the_lethal_tick_without_being_rendered() {
+fn final_boss_opens_only_the_right_exit_after_its_offscreen_death_animation() {
     use toxic2::game::{Blast, Save, scroll_position};
     let a = Assets::load().unwrap();
-    for number in [10, 20] {
+    for number in [20] {
         let mut g = Game::load(&a, number, false).unwrap();
         let boss = g
             .entities
@@ -394,10 +442,13 @@ fn both_bosses_unlock_off_screen_on_the_lethal_tick_without_being_rendered() {
             }
         }
         g.player.x = boss.x - 100.0;
-        g.player.y = 64.0;
+        g.player.y = 672.0;
         g.player.invulnerable = u32::MAX;
         g.step(Input::default(), &a);
         assert!(g.arena_active);
+        for _ in 0..210 {
+            g.step(Input::default(), &a);
+        }
         let doors: Vec<_> = g.entities.iter().filter(|e| e.id == 261).cloned().collect();
         assert!(!doors.is_empty());
         assert!(
@@ -421,28 +472,37 @@ fn both_bosses_unlock_off_screen_on_the_lethal_tick_without_being_rendered() {
             "Map {number}: the renderer must cull this boss during its lethal hit"
         );
         let target = g.entities.iter_mut().find(|e| e.id == boss.id).unwrap();
+        let mother = target.mother.as_mut().unwrap();
+        mother.hits = 1;
+        mother.hit_record = 2;
+        mother.hit = false;
+        mother.state = toxic2::mother::State::Wait;
         target.health = 1;
         target.hurt = 0;
+        let [x, y] = mother.heart_origin();
         g.blasts.push(Blast {
-            x: target.x,
-            y: target.y - if boss.id == 267 { 63.0 } else { 72.0 },
+            x,
+            y,
             kind: 1,
-            age: 4,
+            age: 5,
         });
         g.step(Input::default(), &a);
         assert!(!g.entities.iter().find(|e| e.id == boss.id).unwrap().alive);
         assert_eq!(g.status, Status::Playing);
-        assert!(
-            g.entities
-                .iter()
-                .filter(|e| e.id == 261)
-                .all(|e| e.alive && e.health == 2 && e.animation_started == Some(g.frame)),
-            "Arena doors must unlock immediately and retain their opening animation"
-        );
+        for _ in 0..47 {
+            g.step(Input::default(), &a);
+        }
         assert!(
             doors
                 .iter()
-                .all(|d| !g.terrain.collision(d.x + 16.0, d.y + 16.0))
+                .all(|d| g.terrain.collision(d.x + 16.0, d.y + 16.0))
+        );
+        g.step(Input::default(), &a);
+        assert!(
+            doors
+                .iter()
+                .all(|d| g.terrain.collision(d.x + 16.0, d.y + 16.0) == (d.x < boss.x)),
+            "The original opens only the right door after frame48"
         );
         for _ in 0..15 {
             g.step(Input::default(), &a);
@@ -450,7 +510,7 @@ fn both_bosses_unlock_off_screen_on_the_lethal_tick_without_being_rendered() {
         assert!(
             g.entities
                 .iter()
-                .filter(|e| e.id == 261)
+                .filter(|e| e.id == 261 && e.x > boss.x)
                 .all(|e| e.health == 3)
         );
         g.player.x = exit.x + 16.0;
@@ -459,6 +519,10 @@ fn both_bosses_unlock_off_screen_on_the_lethal_tick_without_being_rendered() {
         g.player.vy = 0.0;
         g.player.grounded = true;
         g.player.movement = toxic2::controller::Movement::default();
+        g.player.y = (0..32)
+            .map(|distance| exit.y + 26.0 + f64::from(distance))
+            .find(|&y| toxic2::controller::on_ground(&g.terrain, g.player.x, y))
+            .unwrap();
         g.step(Input::default(), &a);
         assert_eq!(
             g.status,

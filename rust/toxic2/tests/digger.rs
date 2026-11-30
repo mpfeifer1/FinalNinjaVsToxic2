@@ -261,6 +261,7 @@ fn production_fuse_callback_hides_both_layers_without_restart_on_attachment() {
         digging: false,
         dig_dir: (0.0, 1.0),
         digger_animation: DiggerAnimation::placed(),
+        walker: toxic2::walker::Walker::default(),
     });
     let fixture = reference();
     let trace = fixture["traces"]
@@ -311,6 +312,7 @@ fn production_fuse_callback_hides_both_layers_without_restart_on_attachment() {
         digging: false,
         dig_dir: (0.0, 0.0),
         digger_animation: DiggerAnimation::default(),
+        walker: toxic2::walker::Walker::default(),
     });
     for row in fixture["traces"][0]["rows"].as_array().unwrap() {
         g.step(Input::default(), &a);

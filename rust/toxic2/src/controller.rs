@@ -72,7 +72,7 @@ pub fn check_floor(t: &Terrain, x: f64, y: f64, v: f64) -> f64 {
 }
 
 impl Player {
-    fn calculate_distance(&mut self, t: &Terrain, jumping: bool) {
+    pub(crate) fn calculate_distance(&mut self, t: &Terrain, jumping: bool) {
         self.movement.lx = self.x - 12.0;
         self.movement.rx = self.x + 12.0;
         let distance = |x| {
@@ -95,7 +95,7 @@ impl Player {
         self.movement.right_edge = right >= 32 && (left == 0 || (jumping && left < right));
     }
 
-    fn support_x(&self) -> f64 {
+    pub(crate) fn support_x(&self) -> f64 {
         if self.movement.left_edge {
             self.movement.rx
         } else if self.movement.right_edge {

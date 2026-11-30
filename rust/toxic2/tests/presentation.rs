@@ -125,7 +125,10 @@ fn original_transport_blocks_controls_until_frame_35_for_normal_and_secret_exits
             .unwrap()
             .clone();
         g.player.x = exit.x + 16.0;
-        g.player.y = exit.y + 26.0;
+        g.player.y = (0..32)
+            .map(|distance| exit.y + 26.0 + f64::from(distance))
+            .find(|&y| toxic2::controller::on_ground(&g.terrain, g.player.x, y))
+            .expect("Exit pad surface");
         g.player.grounded = true;
         g.player.invulnerable = u32::MAX;
         g.step(Input::default(), a);

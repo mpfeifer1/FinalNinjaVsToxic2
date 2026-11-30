@@ -1,0 +1,96 @@
+Mother (Toxic2 level 20) integration/reference
+==========================================
+
+Source: games/toxic2.swf; recovered FinalBoss.as, BossLaser.as,
+BossDebris.as, BossMissile.as, Explosion.as and Game.as.
+
+Regenerate:
+  tools\export-toxic-mother.ps1 -JavaExe <java.exe> -FfdecJar <ffdec.jar>
+  node tools\reference-toxic-mother.mjs
+
+The exporter uses the existing Bigfoot display-list freezer but writes ONLY
+tools\toxic-mother-work and rust\assets\toxic2\mother*.
+mother.json records the original SWF SHA256 and all frame registrations.
+PNG artwork is original nested SWF display-list artwork, not replacements.
+The head_mask animation is an invisible, alpha-zero original hit shape made
+opaque solely for collision. Never display that frame.
+
+API:
+  MotherAssets::load(root: &Path) -> Result<MotherAssets,String>
+  MotherAssets::frame(name,age) -> Option<[atlas_x,atlas_y,w,h,reg_x,reg_y]>
+  MotherAssets::pixel(name,age,local_x,local_y) -> bool
+  Mother::new(x,y,&assets)
+  Mother::sync_terrain(&mut Terrain)
+  Mother::step(px,py,width,height,collision_callback,&assets) -> Events
+  Mother::cut_cover(blast_x,blast_y,&assets)
+  Mother::heart_overlap(&assets, FnMut(world_x,world_y)->bool) -> bool
+  Mother::heart_contact() -> bool (true when one health segment was removed)
+  Mother::cover_collision(world_x,world_y) -> bool
+  Mother::underlying_ground() -> Option<&[u8]> (182x162 RGBA baseline)
+  Mother::danger_pixel(&assets,world_x,world_y) -> bool
+  Mother::sprites() -> Vec<Sprite{name,age,x,y,rotation}>
+  Mother::sprite() -> (body_animation_name,age)
+  Mother::flashing_red() -> bool
+
+Spawn is exactly col*32+16,row*32+32. Call sync_terrain AFTER all tiles
+have been painted. It saves underlying ground once, installs the permanent
+174x239 body mask, and composites the mutable cover into collision ground.
+Call again after cover changes. It restores the saved ground first, so
+cutting/regrowth cannot leave stale cover collision. The cover has its own
+182x162 RGBA buffer and revision; its world origin is (x-91,y-148).
+For drawing, use body sprite first, mutable cover above it, then regrowth
+above cover. Other returned sprites are missiles and falling debris.
+The visible animated heart is ALREADY INSIDE the body snapshots. Do not
+draw the separate "heart" frame: it is only the original damage hit mask.
+All atlas frame registrations are offsets from each Sprite's world position.
+Rotation is Flash clockwise degrees about that registration origin.
+The hidden lethal head is at (x,y-149); danger_pixel covers it and projectiles.
+No head sprite is returned for rendering. Regrowth collision is reported as
+Events.crushed (original tests only the player's origin point).
+
+Events fields:
+  pause_player, release_player, close_doors, lock_camera, release_camera,
+  open_exit, screen_shake, crushed, cover_changed, explosions: Vec<(x,y)>.
+close_doors advances both arena doors; open_exit opens ONLY the right door.
+Player is quick-paused from trigger until initial cover draw.
+The camera waits for player x strictly inside (boss.x-105,boss.x+9).
+Events.explosions are harmless BOMB_BOSS visuals, not player bomb damage.
+
+Laser is public {active,degrees,direction,age,end:[x,y]}.
+Its origin is (boss.x,boss.y-149). Sweep is one degree per tick for 270 ticks.
+Supply terrain/robot/bomb ray collision, excluding destructible boss cover
+(but retaining the immutable solid mask). Beam uses widths 5/3/1 pixels and
+original colors 3955744/6595873/8641826. The emitter/beam endpoint sparks may
+use existing electric/spark artwork; Mother timeline includes its emitter.
+
+Missile is public {x,y,rotation,age,active}; fixed aim, speed 8 pixels/tick,
+no terrain collision. Debris is public {x,y,rotation,variant,active}; starts
+at y=0, accelerates 1 to terminal speed20, and can restart mid-fall.
+Mother.step advances these itself; do not step them twice.
+
+Explosion callback ordering:
+  Flash frame5 -> cut_cover, NOT normal terrain/Genesis cutting.
+  Flash frame6 -> one heart_overlap check and, if true, heart_contact.
+Do not invoke heart_contact every blast animation frame. Three distinct
+overlapping explosions remove one of five health segments. The heart layer
+is tested independently of cover: there is no invented line-of-sight test.
+Cover blocks bomb travel; blasts can reach through remaining cover.
+The heart is at (boss.x-19,boss.y-63), using the exported heart pixel mask.
+Hit immunity lasts120 ticks; then stage advances and44-frame regrowth
+restores the cover. Death opens the right door after48 animation frames,
+not on the lethal hit. The final body remains visible and produces
+harmless death explosions every5 ticks, as in the original.
+
+Validation:
+  cargo test -p toxic2 --test source_mother
+The fixture executes recovered FinalBoss/BossLaser methods and original SWF
+frame callbacks for all five phases. It compares all3268 lifecycle ticks,
+attack events, health/immunity, sweep direction/count, cover callbacks,
+player pause, and delayed exit. Original BossMissile/BossDebris source also
+produces independent trajectories. A real-pixel test cuts/restores/cuts the
+cover and verifies terrain synchronization and three-contact damage.
+
+Laser/missile motion uses the actual decimal lookup table, including its
+nonzero cardinal-angle entries, not mathematically ideal sine/cosine.
+Random debris/death placements use the engine RNG, not a replay of Flash's
+RNG seed. All ranges and timings are original.

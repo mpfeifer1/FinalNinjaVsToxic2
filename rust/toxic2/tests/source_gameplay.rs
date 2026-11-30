@@ -581,6 +581,7 @@ fn original_secret_six_zappers_detonate_all_bomb_types_without_becoming_enemies(
             digging: false,
             dig_dir: (0.0, 1.0),
             digger_animation: toxic2::digger::DiggerAnimation::default(),
+            walker: toxic2::walker::Walker::default(),
         });
         game.step(Input::default(), assets());
         assert_eq!(

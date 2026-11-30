@@ -94,6 +94,9 @@ pub struct Entity {
     pub falling: bool,
     pub animation_started: Option<u32>,
     pub zapper: Option<crate::zapper::Zapper>,
+    pub first_boss: Option<crate::first_boss::FirstBoss>,
+    pub mother: Option<crate::mother::Mother>,
+    pub drip: Option<crate::drip::Drip>,
 }
 
 #[derive(Clone)]
@@ -105,6 +108,7 @@ pub struct Bomb {
     pub digging: bool,
     pub dig_dir: (f64, f64),
     pub digger_animation: crate::digger::DiggerAnimation,
+    pub walker: crate::walker::Walker,
 }
 
 impl Bomb {
@@ -297,6 +301,9 @@ pub struct Game {
     pub bombs: Vec<Bomb>,
     pub blasts: Vec<Blast>,
     pub shots: Vec<Shot>,
+    pub boss_bullets: Vec<crate::first_boss::Bullet>,
+    pub boss_debris: Vec<crate::first_boss::Debris>,
+    pub mother_assets: Option<crate::mother::MotherAssets>,
     pub beams: Vec<(f64, f64, f64, f64)>,
     pub frame: u32,
     pub status: Status,
@@ -308,6 +315,10 @@ pub struct Game {
     pub completion: Option<Completion>,
     transport_frames: u32,
     pub arena_active: bool,
+    boss_camera_insets: [u32; 2],
+    boss_camera_releasing: bool,
+    pub screen_shake: u32,
+    screen_shake_offset: [f64; 2],
     secret_camera_inset: u32,
     secret_camera_revealing: bool,
     first_info_collected: bool,
@@ -339,6 +350,11 @@ impl Game {
     ) -> Result<Self, String> {
         let width = level.cols * 32;
         let height = level.rows * 32;
+        let mother_assets = level
+            .objects
+            .contains(&267)
+            .then(|| crate::mother::MotherAssets::load(&assets.root))
+            .transpose()?;
         let mut terrain = Terrain {
             width,
             height,
@@ -411,17 +427,24 @@ impl Game {
                         .collect()
                 })
                 .unwrap_or_default();
+            let dir = if id == 260 {
+                if macroquad::rand::gen_range(0, 2) == 0 {
+                    -1
+                } else {
+                    1
+                }
+            } else if matches!(id, 208 | 225 | 227 | 248 | 250 | 252 | 254) {
+                1
+            } else {
+                -1
+            };
             entities.push(Entity {
                 id,
                 x: ex,
                 y: ey,
                 home_x: ex,
                 home_y: ey,
-                dir: if matches!(id, 208 | 225 | 227 | 248 | 250 | 252 | 254) {
-                    1
-                } else {
-                    -1
-                },
+                dir,
                 vx: 0.0,
                 vy: 0.0,
                 timer: 0,
@@ -443,6 +466,12 @@ impl Game {
                 falling: false,
                 animation_started: None,
                 zapper: (id == 228).then(crate::zapper::Zapper::default),
+                first_boss: (id == 260).then(|| crate::first_boss::FirstBoss::new(dir)),
+                mother: mother_assets
+                    .as_ref()
+                    .filter(|_| id == 267)
+                    .map(|art| crate::mother::Mother::new(ex, ey, art)),
+                drip: None,
             });
         }
         for (i, id) in level.ground.iter().enumerate() {
@@ -476,12 +505,21 @@ impl Game {
                 falling: false,
                 animation_started: None,
                 zapper: None,
+                first_boss: None,
+                mother: None,
+                drip: Some(crate::drip::Drip::default()),
             });
         }
-        for e in entities.iter_mut().filter(|e| matches!(e.id, 207 | 208)) {
+        for e in entities
+            .iter_mut()
+            .filter(|e| matches!(e.id, 207 | 208 | 226 | 227))
+        {
             init_basic_robot(e, &terrain);
         }
         let (x, y, facing) = start.ok_or("Map has no player spawn")?;
+        for boss in entities.iter_mut().filter_map(|e| e.mother.as_mut()) {
+            boss.sync_terrain(&mut terrain);
+        }
         Ok(Self {
             level,
             number,
@@ -508,6 +546,9 @@ impl Game {
             blasts: vec![],
             ground_growth: vec![],
             shots: vec![],
+            boss_bullets: vec![],
+            boss_debris: vec![],
+            mother_assets,
             beams: vec![],
             frame: 0,
             status: Status::Playing,
@@ -523,6 +564,10 @@ impl Game {
                 .as_ref()
                 .map_or(35, |p| p.transport_frames),
             arena_active: false,
+            boss_camera_insets: [0; 2],
+            boss_camera_releasing: false,
+            screen_shake: 0,
+            screen_shake_offset: [0.0; 2],
             secret_camera_inset: if number == 6 && !secret { 192 } else { 0 },
             secret_camera_revealing: false,
             first_info_collected: false,
@@ -535,6 +580,13 @@ impl Game {
         scroll[0] = scroll[0].max(
             (550.0 - self.terrain.width as f64 + f64::from(self.secret_camera_inset)).min(0.0),
         );
+        scroll[0] = scroll[0].clamp(
+            (550.0 - self.terrain.width as f64 + f64::from(self.boss_camera_insets[1])).min(0.0),
+            -f64::from(self.boss_camera_insets[0]),
+        );
+        for (coordinate, shake) in scroll.iter_mut().zip(self.screen_shake_offset) {
+            *coordinate += shake;
+        }
         scroll
     }
 
@@ -566,19 +618,51 @@ impl Game {
         if self.number == 6 && !self.secret && self.player.x > 1860.0 && self.player.y == 1280.0 {
             self.secret_camera_revealing = true;
         }
-        self.move_player(input);
-        if input.bomb {
+        let boss_paused = self.boss_paused();
+        if !boss_paused || !self.player.grounded {
+            self.move_player(input);
+        } else {
+            self.player.vx = 0.0;
+            self.player.duck = false;
+        }
+        if input.bomb && !boss_paused {
             self.throw_bomb(input.duck);
         }
         self.update_bombs(assets, input.jump);
         self.update_entities(assets);
         self.update_zappers(assets);
-        self.update_shots();
+        self.update_shots(assets);
+        for debris in &mut self.boss_debris {
+            debris.step();
+        }
+        let scroll = self.camera_position(self.player.x, self.player.y);
+        self.boss_debris.retain(|debris| {
+            debris.x >= -scroll[0] - 50.0
+                && debris.x <= 600.0 - scroll[0]
+                && debris.y >= -scroll[1] - 50.0
+                && debris.y <= 450.0 - scroll[1]
+                && debris.y <= self.terrain.height as f64
+        });
         self.update_ground_growth(assets);
         self.update_blasts(assets);
         self.resolve_boss_defeat();
-        self.pickups(assets);
+        if !self.boss_paused() {
+            self.pickups(assets);
+        }
         self.update_first_doors(assets);
+        if self.boss_camera_releasing {
+            self.boss_camera_insets[1] = self.boss_camera_insets[1].saturating_sub(4);
+        }
+        self.screen_shake_offset = [0.0; 2];
+        if self.screen_shake > 0 {
+            self.screen_shake -= 1;
+            self.screen_shake_offset = match macroquad::rand::gen_range(0, 4) {
+                0 => [-3.0, 0.0],
+                1 => [3.0, 0.0],
+                2 => [0.0, -3.0],
+                _ => [0.0, 3.0],
+            };
+        }
         if self.secret_camera_revealing {
             if self.secret_camera_inset > 0 {
                 self.secret_camera_inset = self.secret_camera_inset.saturating_sub(4);
@@ -620,12 +704,19 @@ impl Game {
             self.sounds.push("jump");
             for b in &mut self.bombs {
                 if b.kind == 4 {
-                    b.body.vy = -12.0;
+                    b.walker.jump(&mut b.body, &self.terrain);
                 }
             }
             return;
         }
         p.duck = input.duck && p.grounded;
+        p.calculate_distance(&self.terrain, false);
+        if !on_ground(&self.terrain, p.support_x(), p.y) {
+            p.grounded = false;
+            p.vy = 0.0;
+            p.movement.phase = Phase::Fall;
+            return;
+        }
         let accel = if p.vx * f64::from(input.horizontal) < 0.0 {
             1.5
         } else {
@@ -669,24 +760,7 @@ impl Game {
             remaining -= 1.0;
         }
         p.x = p.x.clamp(12.0, self.terrain.width as f64 - 12.0);
-        if p.grounded && p.vy >= 0.0 {
-            let mut floor = None;
-            for down in 0..=20 {
-                if [-10.0, 0.0, 10.0]
-                    .iter()
-                    .any(|dx| self.terrain.collision(p.x + dx, p.y + f64::from(down)))
-                {
-                    floor = Some(down);
-                    break;
-                }
-            }
-            if let Some(down) = floor {
-                p.y += f64::from(down);
-                p.vy = 0.0;
-            } else {
-                p.grounded = false;
-            }
-        }
+        adjust_floor(&self.terrain, p.support_x(), &mut p.y, p.vy, 100);
         if p.grounded {
             for (x, y, speed) in &self.terrain.conveyors {
                 if (p.x - x).abs() < 26.0
@@ -750,6 +824,7 @@ impl Game {
                 top: -8.5,
                 bottom: 8.5,
             },
+            4 => crate::walker::BOUNDARIES,
             _ => Boundaries {
                 left: -8.0,
                 right: 8.0,
@@ -772,9 +847,11 @@ impl Game {
         } else {
             body.launch_from_player(launch, &self.terrain);
         }
-        if kind == 4 {
-            body.vx = f64::from(p.facing) * 2.0;
-        }
+        let walker = if kind == 4 {
+            crate::walker::Walker::launch(&mut body, direction)
+        } else {
+            crate::walker::Walker::default()
+        };
         self.bombs.push(Bomb {
             body,
             kind,
@@ -787,6 +864,7 @@ impl Game {
             } else {
                 crate::digger::DiggerAnimation::default()
             },
+            walker,
         });
         if kind != 1 {
             self.player.ammo -= 1;
@@ -817,21 +895,7 @@ impl Game {
                 continue;
             }
             if b.kind == 4 {
-                let dir = if b.body.direction == Some(Direction::Left) {
-                    -1.0
-                } else {
-                    1.0
-                };
-                b.body.vx = dir * 2.0;
-                let before = b.body.x;
-                b.body.step(&self.terrain);
-                if (before - b.body.x).abs() < 0.5 {
-                    b.body.direction = Some(if dir < 0.0 {
-                        Direction::Right
-                    } else {
-                        Direction::Left
-                    });
-                }
+                b.walker.step(&mut b.body, &self.terrain);
             } else if b.kind == 3 {
                 b.digger_animation.step(&mut b.body, &self.terrain);
                 b.dig_dir = b.digger_animation.attachment.direction();
@@ -960,7 +1024,7 @@ impl Game {
     }
 
     fn damage(&mut self) {
-        if self.player.invulnerable == 0 {
+        if self.player.invulnerable == 0 && !self.boss_paused() {
             self.player.health = self.player.health.saturating_sub(1);
             self.player.invulnerable = 60;
             self.player.vy = -8.0;
@@ -1036,7 +1100,14 @@ impl Game {
                 }
             }
             if blast.age == 5 {
-                self.terrain.blast(assets, blast.x, blast.y);
+                if let Some(art) = &self.mother_assets {
+                    for boss in self.entities.iter_mut().filter_map(|e| e.mother.as_mut()) {
+                        boss.cut_cover(blast.x, blast.y, art);
+                        boss.sync_terrain(&mut self.terrain);
+                    }
+                } else {
+                    self.terrain.blast(assets, blast.x, blast.y);
+                }
                 self.sounds.push("explode");
                 for b in &mut self.bombs {
                     if ((b.body.x - blast.x).powi(2) + (b.body.y - blast.y).powi(2)).sqrt() < 48.0
@@ -1045,8 +1116,53 @@ impl Game {
                         b.age = 10000;
                     }
                 }
+            }
+            if matches!(blast.age, 5 | 6) {
                 for e in &mut self.entities {
                     if !e.alive {
+                        continue;
+                    }
+                    if let Some(drip) = &mut e.drip {
+                        let (name, age) = drip.sprite();
+                        if blast.age == 6
+                            && let Some(explosion) = assets.sprite_geometry(
+                                &format!("explosion{}", blast.kind),
+                                "",
+                                5,
+                                false,
+                            )
+                            && opaque_at(assets, &explosion, e.home_x - blast.x, e.home_y - blast.y)
+                            && let Some(shape) = assets.sprite_geometry(name, "", age, false)
+                            && shapes_overlap(
+                                assets,
+                                (&shape, [e.x, e.y]),
+                                (&explosion, [blast.x, blast.y]),
+                            )
+                        {
+                            drip.finish_after_splash = true;
+                        }
+                        continue;
+                    }
+                    if let Some(boss) = &mut e.mother {
+                        if blast.age == 6
+                            && let Some(art) = &self.mother_assets
+                            && let Some(explosion) = assets.sprite_geometry(
+                                &format!("explosion{}", blast.kind),
+                                "",
+                                blast.age - 1,
+                                false,
+                            )
+                            && boss.heart_overlap(art, |x, y| {
+                                opaque_at(assets, &explosion, x - blast.x, y - blast.y)
+                            })
+                        {
+                            boss.heart_contact();
+                            e.health = i32::from(boss.hits);
+                            e.alive = boss.hits > 0;
+                        }
+                        continue;
+                    }
+                    if e.first_boss.is_some() != (blast.age == 6) {
                         continue;
                     }
                     let ey = e.y
@@ -1062,7 +1178,27 @@ impl Game {
                     } else {
                         57.0
                     };
-                    if (e.x - blast.x).hypot(ey - blast.y) < range {
+                    let in_range = if e.first_boss.is_some() {
+                        assets
+                            .sprite_geometry(
+                                &format!("explosion{}", blast.kind),
+                                "",
+                                blast.age.saturating_sub(1),
+                                false,
+                            )
+                            .is_some_and(|explosion| {
+                                robot_shapes(e, self.frame, assets).iter().any(|shape| {
+                                    shapes_overlap(
+                                        assets,
+                                        (shape, [e.x, e.y]),
+                                        (&explosion, [blast.x, blast.y]),
+                                    )
+                                })
+                            })
+                    } else {
+                        (e.x - blast.x).hypot(ey - blast.y) < range
+                    };
+                    if in_range {
                         if e.id == 230 {
                             e.timer = 200;
                         }
@@ -1077,10 +1213,25 @@ impl Game {
                         if enemy(e.id) && e.hurt == 0 && e.id != 228 {
                             e.health -= 1;
                             e.hurt = if matches!(e.id, 260 | 267) { 120 } else { 1 };
-                            if e.health <= 0 {
+                            let debris_offset = e
+                                .first_boss
+                                .as_ref()
+                                .map_or(0.0, |boss| boss.debris_offset());
+                            let boss_died = if let Some(boss) = &mut e.first_boss {
+                                boss.hit(e.health)
+                            } else {
+                                e.health <= 0
+                            };
+                            if boss_died {
                                 e.alive = false;
+                                if e.first_boss.is_some() {
+                                    self.boss_debris.extend(crate::first_boss::Debris::spawn(
+                                        e.x + debris_offset * 2.0,
+                                        e.y,
+                                    ));
+                                }
                                 next.push(Blast {
-                                    x: e.x,
+                                    x: e.x + debris_offset,
                                     y: e.y - 10.0,
                                     kind: 100,
                                     age: 0,
@@ -1091,18 +1242,26 @@ impl Game {
                 }
             }
             if (3..12).contains(&blast.age)
+                && blast.kind != 100
                 && (self.player.x - blast.x).hypot(self.player.y - 23.0 - blast.y) < 40.0
             {
                 hurt_player = true;
             }
         }
-        if hurt_player {
+        if hurt_player && !self.boss_paused() {
             self.damage();
         }
         for (x, y) in genesis_stamps {
             self.stamp_genesis(assets, "transparent_hole", x, y);
         }
-        self.blasts.retain(|b| b.age < 24);
+        self.blasts.retain(|b| {
+            b.age
+                < if b.kind == 100 {
+                    assets.frame_count("explosion100", "")
+                } else {
+                    24
+                }
+        });
         self.blasts.extend(next);
     }
 
@@ -1110,35 +1269,166 @@ impl Game {
         self.beams.clear();
         let px = self.player.x;
         let py = self.player.y - 22.0;
-        if !self.arena_active
-            && self.entities.iter().any(|e| {
-                e.alive
-                    && matches!(e.id, 260 | 267)
-                    && px > e.home_x - if e.id == 260 { 157.0 } else { 221.0 }
-            })
-        {
-            self.arena_active = true;
-            for door in self.entities.iter_mut().filter(|e| e.id == 261 && e.alive) {
-                self.terrain
-                    .rectangle(door.x as i32, door.y as i32, 32, 32, true);
-                door.health = 4;
-                door.animation_started = Some(self.frame);
-            }
-        }
         let mut hurt = false;
         let mut lethal = false;
         let mut spawns = vec![];
-        let robots_alive = self
+        let mut boss_close_doors = false;
+        let mut boss_open_exit = false;
+        let scroll = self.camera_position(self.player.x, self.player.y);
+        let screen = [-scroll[0], -scroll[1], 550.0, 400.0];
+        let hive_bots: Vec<_> = self
             .entities
             .iter()
-            .filter(|e| enemy(e.id) && e.alive && e.id != 228)
-            .count();
+            .filter(|e| e.id == 900 && e.alive)
+            .map(|e| (e.cell, e.target))
+            .collect();
         for e in &mut self.entities {
+            if let Some(drip) = &mut e.drip {
+                drip.step(e.x, &mut e.y, e.home_y, &self.terrain);
+                e.alive = !drip.removed;
+                if e.alive
+                    && robot_shapes(e, self.frame, assets).iter().any(|shape| {
+                        touches_player(assets, shape, [e.x, e.y], &self.player, self.frame)
+                    })
+                {
+                    hurt = true;
+                }
+                continue;
+            }
+            if let Some(mut boss) = e.mother.take() {
+                let art = self.mother_assets.as_ref().unwrap();
+                let base = boss
+                    .laser
+                    .active
+                    .then(|| boss.underlying_ground().map(<[u8]>::to_vec))
+                    .flatten();
+                let [ox, oy] = boss.cover_origin();
+                let bomb_masks: Vec<_> = self
+                    .bombs
+                    .iter()
+                    .map(|b| (b.body.x, b.body.y, bomb_shapes(b, assets)))
+                    .collect();
+                let events = boss.step(
+                    self.player.x,
+                    self.player.y,
+                    self.terrain.width as f64,
+                    self.terrain.height as f64,
+                    |x, y| {
+                        self.terrain
+                            .index(x.floor() as i32, y.floor() as i32)
+                            .is_some_and(|i| {
+                                let (lx, ly) = (x.floor() as i32 - ox, y.floor() as i32 - oy);
+                                let ground = if (0..182).contains(&lx) && (0..162).contains(&ly) {
+                                    base.as_ref().map_or(self.terrain.ground[i + 3], |b| {
+                                        b[(ly as usize * 182 + lx as usize) * 4 + 3]
+                                    })
+                                } else {
+                                    self.terrain.ground[i + 3]
+                                };
+                                self.terrain.solid[i + 3] != 0 || ground != 0
+                            })
+                            || bomb_masks.iter().any(|(bx, by, shapes)| {
+                                shapes.iter().any(|s| opaque_at(assets, s, x - bx, y - by))
+                            })
+                    },
+                    art,
+                );
+                if events.cover_changed {
+                    boss.sync_terrain(&mut self.terrain);
+                }
+                if events.pause_player {
+                    self.player.vx = 0.0;
+                }
+                if events.lock_camera {
+                    self.boss_camera_insets = [512; 2];
+                }
+                self.boss_camera_releasing |= events.release_camera;
+                boss_close_doors |= events.close_doors;
+                boss_open_exit |= events.open_exit;
+                if events.screen_shake {
+                    self.screen_shake = 15;
+                }
+                lethal |= events.crushed;
+                self.blasts
+                    .extend(events.explosions.into_iter().map(|(x, y)| Blast {
+                        x,
+                        y: y - 10.0,
+                        kind: 100,
+                        age: 0,
+                    }));
+                self.arena_active |= boss.state != crate::mother::State::Pre;
+                if !boss.finished {
+                    hurt |= player_overlaps(assets, &self.player, self.frame, |x, y| {
+                        boss.danger_pixel(art, x, y)
+                    });
+                }
+                if boss.laser.active {
+                    self.beams
+                        .push((boss.x, boss.y - 149.0, boss.laser.end[0], boss.laser.end[1]));
+                }
+                e.health = i32::from(boss.hits);
+                e.alive = boss.hits > 0;
+                e.hurt = if boss.hit {
+                    120 - boss.hit_count.min(120)
+                } else {
+                    0
+                };
+                e.timer += 1;
+                e.mother = Some(boss);
+                continue;
+            }
+            if let Some(mut boss) = e.first_boss.take() {
+                let paused = boss.player_paused;
+                let events = boss.step(
+                    e,
+                    [self.player.x, self.player.y],
+                    screen,
+                    &self.terrain,
+                    assets,
+                );
+                boss_close_doors |= events.close_doors;
+                boss_open_exit |= events.open_exit;
+                if events.shots {
+                    for (direction, dx, dy) in
+                        [(1, -25.0, -96.0), (2, 0.0, -88.0), (3, 25.0, -96.0)]
+                    {
+                        self.boss_bullets.push(crate::first_boss::Bullet::new(
+                            e.x + dx,
+                            e.y + dy,
+                            direction,
+                        ));
+                    }
+                }
+                if events.release_camera {
+                    self.boss_camera_releasing = true;
+                }
+                if events.stomp {
+                    self.sounds.push("stomp");
+                    self.screen_shake = 15;
+                }
+                if boss.camera_locked && self.boss_camera_insets[0] == 0 {
+                    self.boss_camera_insets = [512; 2];
+                }
+                if !paused && boss.player_paused {
+                    self.player.vx = 0.0;
+                }
+                self.arena_active |= boss.state != crate::first_boss::State::Start;
+                if !boss.removed {
+                    e.timer += 1;
+                }
+                e.hurt = e.hurt.saturating_sub(1);
+                e.first_boss = Some(boss);
+                if !e.alive {
+                    continue;
+                }
+            }
             if !e.alive {
                 continue;
             }
-            e.hurt = e.hurt.saturating_sub(1);
-            if e.id != 230 && (!matches!(e.id, 260 | 267) || self.arena_active) {
+            if e.first_boss.is_none() {
+                e.hurt = e.hurt.saturating_sub(1);
+            }
+            if e.id != 230 && e.id != 260 && (e.id != 267 || self.arena_active) {
                 e.timer += 1;
             }
             if matches!(e.id, 211..=222 | 238 | 239) {
@@ -1163,18 +1453,8 @@ impl Game {
             }
             match e.id {
                 207 | 208 => step_basic_robot(e, &self.terrain),
-                901 => {
-                    if e.timer >= 24 {
-                        e.y += 5.0;
-                        if self.terrain.collision(e.x, e.y + 3.0)
-                            || e.y >= self.terrain.height as f64
-                        {
-                            e.y = e.home_y;
-                            e.timer = 0;
-                        }
-                    }
-                }
-                224..=227 | 249 | 250 | 253 | 254 | 900 => {
+                900 => step_bot(e, &self.terrain),
+                224..=227 | 249 | 250 | 253 | 254 => {
                     let speed = match e.id {
                         224 | 225 => {
                             if (px - e.x).abs() < 350.0 && (py - e.y).abs() < 60.0 {
@@ -1183,7 +1463,7 @@ impl Game {
                                 1.0
                             }
                         }
-                        253 | 254 | 900 => 2.0,
+                        253 | 254 => 2.0,
                         _ => 1.0,
                     };
                     if matches!(e.id, 226 | 227)
@@ -1213,11 +1493,12 @@ impl Game {
                             digging: false,
                             dig_dir: (0.0, 1.0),
                             digger_animation: crate::digger::DiggerAnimation::default(),
+                            walker: crate::walker::Walker::default(),
                         });
                     }
                     let nx = e.x + f64::from(e.dir) * speed;
                     if !self.terrain.body_free(nx, e.y, 12.0, 30.0)
-                        || (!matches!(e.id, 253 | 254 | 900)
+                        || (!matches!(e.id, 253 | 254)
                             && !self
                                 .terrain
                                 .collision(nx + f64::from(e.dir) * 12.0, e.y + 8.0))
@@ -1264,16 +1545,34 @@ impl Game {
                     }
                 }
                 242 => {
-                    if e.timer.is_multiple_of(100) && robots_alive + spawns.len() < 24 {
+                    if e.timer.is_multiple_of(100) {
+                        let left = hive_bots
+                            .iter()
+                            .filter(|(cell, side)| *cell == e.cell && *side == 0)
+                            .count();
+                        let right = hive_bots
+                            .iter()
+                            .filter(|(cell, side)| *cell == e.cell && *side == 1)
+                            .count();
+                        if left + right >= 6 {
+                            continue;
+                        }
+                        let side = if left >= 3 {
+                            1
+                        } else if right >= 3 {
+                            0
+                        } else {
+                            macroquad::rand::gen_range(0, 2)
+                        };
                         let mut bot = e.clone();
                         bot.id = 900;
-                        bot.y -= 3.0;
-                        bot.dir = if (e.timer / 100).is_multiple_of(2) {
-                            1
-                        } else {
-                            -1
-                        };
-                        bot.x += f64::from(bot.dir) * 30.0;
+                        bot.y -= 12.0;
+                        bot.dir = if side == 0 { -1 } else { 1 };
+                        bot.x += if side == 0 { -25.0 } else { 26.0 };
+                        bot.vx = f64::from(bot.dir);
+                        bot.vy = 0.0;
+                        bot.falling = true;
+                        bot.target = side;
                         bot.timer = 0;
                         spawns.push(bot);
                     }
@@ -1317,60 +1616,6 @@ impl Game {
                         }
                     }
                 }
-                260 => {
-                    if !self.arena_active {
-                        continue;
-                    }
-                    let phase = e.timer % 240;
-                    e.dir = if px < e.x { -1 } else { 1 };
-                    if phase == 100 {
-                        e.vy = -20.0;
-                        e.vx = f64::from(e.dir) * 5.0;
-                    }
-                    if phase > 100 {
-                        e.x += e.vx;
-                        gravity_entity(e, &self.terrain);
-                    }
-                    if e.x < 600.0 || e.x > 1150.0 {
-                        e.vx = -e.vx;
-                    }
-                    if phase == 40 || phase == 60 || phase == 80 {
-                        self.shots.push(Shot {
-                            x: e.x,
-                            y: e.y - 85.0,
-                            vx: f64::from(e.dir) * 6.0,
-                            vy: 0.0,
-                            age: 0,
-                            missile: false,
-                        });
-                    }
-                }
-                267 => {
-                    if !self.arena_active {
-                        continue;
-                    }
-                    let phase = e.timer % 375;
-                    if (150..225).contains(&phase) {
-                        let angle = f64::from(phase - 150) / 75.0 * std::f64::consts::PI;
-                        self.beams.push((
-                            e.x,
-                            e.y - 149.0,
-                            e.x + angle.cos() * 600.0,
-                            e.y - 149.0 + angle.sin() * 600.0,
-                        ));
-                    }
-                    if phase > 225 && e.timer.is_multiple_of(20) {
-                        let angle = (py - e.y + 149.0).atan2(px - e.x);
-                        self.shots.push(Shot {
-                            x: e.x,
-                            y: e.y - 149.0,
-                            vx: angle.cos() * 4.0,
-                            vy: angle.sin() * 4.0,
-                            age: 0,
-                            missile: true,
-                        });
-                    }
-                }
                 230 => {
                     if e.timer > 0 {
                         e.timer -= 1;
@@ -1409,7 +1654,13 @@ impl Game {
                 }
                 _ => {}
             }
-            if enemy(e.id) && e.id != 228 && e.alive {
+            if e.id == 260 {
+                if robot_shapes(e, self.frame, assets).iter().any(|shape| {
+                    touches_player(assets, shape, [e.x, e.y], &self.player, self.frame)
+                }) {
+                    hurt = true;
+                }
+            } else if enemy(e.id) && e.id != 228 && e.alive {
                 let radius = if matches!(e.id, 260 | 267) {
                     65.0
                 } else {
@@ -1454,13 +1705,26 @@ impl Game {
             }
         }
         self.entities.extend(spawns);
+        if boss_close_doors {
+            self.boss_doors(true, false);
+        }
+        if boss_open_exit {
+            self.boss_doors(false, true);
+        }
         self.update_lasers(assets);
         for &(x1, y1, x2, y2) in &self.beams {
-            if segment_distance(px, py, x1, y1, x2, y2) < 17.0 {
+            let contact = if self.mother_assets.is_some() {
+                player_overlaps(assets, &self.player, self.frame, |x, y| {
+                    segment_distance(x, y, x1, y1, x2, y2) < 2.5
+                })
+            } else {
+                segment_distance(px, py, x1, y1, x2, y2) < 17.0
+            };
+            if contact {
                 hurt = true;
             }
         }
-        if hurt {
+        if hurt && !self.boss_paused() {
             self.damage();
         }
         if lethal {
@@ -1508,8 +1772,27 @@ impl Game {
         }
     }
 
-    fn update_shots(&mut self) {
+    fn update_shots(&mut self, assets: &Assets) {
         let mut hurt = false;
+        for bullet in &mut self.boss_bullets {
+            bullet.step(&self.terrain, [-7.0, 7.0, 7.0]);
+            if assets
+                .sprite_geometry(bullet.sprite(), "", bullet.age, false)
+                .is_some_and(|shape| {
+                    touches_player(
+                        assets,
+                        &shape,
+                        [bullet.x, bullet.y],
+                        &self.player,
+                        self.frame,
+                    )
+                })
+            {
+                hurt = true;
+            }
+        }
+        self.boss_bullets
+            .retain(|bullet| !bullet.finished || bullet.age < 15);
         for s in &mut self.shots {
             s.age += 1;
             if s.missile {
@@ -1681,10 +1964,18 @@ impl Game {
         if self
             .entities
             .iter()
+            .any(|e| e.first_boss.is_some() || e.mother.is_some())
+        {
+            return;
+        }
+        if self
+            .entities
+            .iter()
             .any(|e| matches!(e.id, 260 | 267) && e.alive)
         {
             return;
         }
+
         for door in self
             .entities
             .iter_mut()
@@ -1693,6 +1984,26 @@ impl Game {
             self.terrain
                 .rectangle(door.x as i32, door.y as i32, 32, 32, false);
             door.health = 2;
+            door.animation_started = Some(self.frame);
+        }
+    }
+
+    fn boss_paused(&self) -> bool {
+        self.entities.iter().any(|e| {
+            e.first_boss.as_ref().is_some_and(|boss| boss.player_paused)
+                || e.mother.as_ref().is_some_and(|boss| boss.player_paused)
+        })
+    }
+
+    fn boss_doors(&mut self, closed: bool, right_only: bool) {
+        for door in self
+            .entities
+            .iter_mut()
+            .filter(|e| e.id == 261 && e.alive && (!right_only || e.x > 880.0))
+        {
+            self.terrain
+                .rectangle(door.x as i32, door.y as i32, 32, 32, closed);
+            door.health = if closed { 4 } else { 2 };
             door.animation_started = Some(self.frame);
         }
     }
@@ -1727,6 +2038,44 @@ impl Game {
             }
             Status::Complete if self.number < 20 => Some((self.number + 1, false)),
             _ => None,
+        }
+    }
+}
+
+pub fn step_bot(e: &mut Entity, t: &Terrain) {
+    if e.falling {
+        e.vy = (e.vy + 1.0).min(6.0);
+        e.y += check_floor(t, e.x, e.y, e.vy);
+        if on_ground(t, e.x, e.y) {
+            e.falling = false;
+        } else if e.y > t.height as f64 - 60.0 {
+            e.alive = false;
+        }
+        return;
+    }
+    if !on_ground(t, e.x, e.y) {
+        e.vy = 0.0;
+        e.falling = true;
+        return;
+    }
+    let v = e.vx;
+    let direction = v.signum();
+    let blocked = |dx| {
+        [-10.0, -15.0]
+            .iter()
+            .any(|dy| t.collision(e.x + direction * 8.0 + dx, e.y + dy))
+    };
+    if !blocked(v) {
+        e.x += v;
+    } else if !blocked(v - direction) {
+        e.x += v - direction;
+        e.dir = -e.dir;
+        e.vx = -e.vx;
+    }
+    adjust_floor(t, e.x, &mut e.y, e.vy, 16);
+    for (x, y, speed) in &t.conveyors {
+        if (e.x - x).abs() < 24.0 && (e.y - y).abs() < 8.0 {
+            e.x += speed;
         }
     }
 }
@@ -1787,6 +2136,20 @@ fn robot_shapes(
     frame: u32,
     assets: &Assets,
 ) -> Vec<crate::assets::SpriteGeometry> {
+    if let Some(boss) = &entity.first_boss {
+        let (name, age) = boss.sprite();
+        return assets
+            .sprite_geometry(name, "", age, false)
+            .into_iter()
+            .collect();
+    }
+    if let Some(drip) = &entity.drip {
+        let (name, age) = drip.sprite();
+        return assets
+            .sprite_geometry(name, "", age, false)
+            .into_iter()
+            .collect();
+    }
     if entity.id == 241
         && let Some(shape) = assets.sprite_geometry(
             "spider_visual",
@@ -1878,6 +2241,85 @@ fn bomb_shapes(bomb: &Bomb, assets: &Assets) -> Vec<crate::assets::SpriteGeometr
         .into_iter()
         .filter_map(|(name, state, frame, flip)| assets.sprite_geometry(name, state, frame, flip))
         .collect()
+}
+
+fn shapes_overlap(
+    assets: &Assets,
+    a: (&crate::assets::SpriteGeometry, [f64; 2]),
+    b: (&crate::assets::SpriteGeometry, [f64; 2]),
+) -> bool {
+    let bounds = |(shape, origin): (&crate::assets::SpriteGeometry, [f64; 2])| {
+        let [x, y, w, h] = shape.bounds.map(f64::from);
+        [
+            origin[0] + x,
+            origin[1] + y,
+            origin[0] + x + w,
+            origin[1] + y + h,
+        ]
+    };
+    let ra = bounds(a);
+    let rb = bounds(b);
+    for y in ra[1].max(rb[1]).floor() as i32..ra[3].min(rb[3]).ceil() as i32 {
+        for x in ra[0].max(rb[0]).floor() as i32..ra[2].min(rb[2]).ceil() as i32 {
+            if opaque_at(assets, a.0, f64::from(x) - a.1[0], f64::from(y) - a.1[1])
+                && opaque_at(assets, b.0, f64::from(x) - b.1[0], f64::from(y) - b.1[1])
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn touches_player(
+    assets: &Assets,
+    shape: &crate::assets::SpriteGeometry,
+    origin: [f64; 2],
+    player: &Player,
+    frame: u32,
+) -> bool {
+    player_shape(assets, player, frame)
+        .is_some_and(|body| shapes_overlap(assets, (shape, origin), (&body, [player.x, player.y])))
+}
+
+fn player_shape(
+    assets: &Assets,
+    player: &Player,
+    frame: u32,
+) -> Option<crate::assets::SpriteGeometry> {
+    let state = if player.duck {
+        "duck_right"
+    } else if !player.grounded && player.wall != 0 {
+        "wall_right"
+    } else if !player.grounded {
+        "jump_right"
+    } else if player.vx.abs() > 0.5 {
+        "walk_right"
+    } else {
+        "stand_right"
+    };
+    assets.sprite_geometry("player", state, frame, player.facing < 0)
+}
+
+fn player_overlaps(
+    assets: &Assets,
+    player: &Player,
+    frame: u32,
+    mut collision: impl FnMut(f64, f64) -> bool,
+) -> bool {
+    let Some(body) = player_shape(assets, player, frame) else {
+        return false;
+    };
+    let [left, top, width, height] = body.bounds.map(f64::from);
+    for y in (player.y + top).floor() as i32..(player.y + top + height).ceil() as i32 {
+        for x in (player.x + left).floor() as i32..(player.x + left + width).ceil() as i32 {
+            let (x, y) = (f64::from(x), f64::from(y));
+            if opaque_at(assets, &body, x - player.x, y - player.y) && collision(x, y) {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 fn opaque_at(assets: &Assets, shape: &crate::assets::SpriteGeometry, x: f64, y: f64) -> bool {
@@ -2035,18 +2477,26 @@ pub fn self_test(assets: &Assets) -> Result<(), String> {
         .map(|n| (n, false))
         .chain(SECRET_LEVELS.into_iter().map(|n| (n, true)))
     {
+        let input = |frame: usize| Input {
+            horizontal: if frame % 100 < 70 { 1 } else { -1 },
+            jump: frame.is_multiple_of(45),
+            duck: frame % 101 > 90,
+            bomb: frame.is_multiple_of(35),
+        };
+        let seed = number as u64 + if secret { 20 } else { 0 };
+        macroquad::rand::srand(seed);
         let mut first = Game::load(assets, number, secret)?;
+        let expected: Vec<_> = (0..180)
+            .map(|frame| {
+                first.step(input(frame), assets);
+                first.checksum()
+            })
+            .collect();
+        macroquad::rand::srand(seed);
         let mut second = Game::load(assets, number, secret)?;
-        for frame in 0..180 {
-            let input = Input {
-                horizontal: if frame % 100 < 70 { 1 } else { -1 },
-                jump: frame % 45 == 0,
-                duck: frame % 101 > 90,
-                bomb: frame % 35 == 0,
-            };
-            first.step(input, assets);
-            second.step(input, assets);
-            if first.checksum() != second.checksum() {
+        for (frame, expected) in expected.into_iter().enumerate() {
+            second.step(input(frame), assets);
+            if expected != second.checksum() {
                 return Err(format!(
                     "Nondeterministic map {number} secret={secret}, frame {frame}"
                 ));
@@ -2196,32 +2646,85 @@ pub fn progression_self_test(assets: &Assets) -> Result<(), String> {
         if !g.arena_active {
             return Err(format!("main {number}: boss trigger cannot activate"));
         }
+        {
+            for _ in 0..300 {
+                if g.entities.iter().any(|e| {
+                    e.first_boss.as_ref().is_some_and(|boss| boss.stage == 1)
+                        || e.mother
+                            .as_ref()
+                            .is_some_and(|boss| boss.state == crate::mother::State::Wait)
+                }) {
+                    break;
+                }
+                g.step(Input::default(), assets);
+            }
+        }
         for door in g.entities.iter().filter(|e| e.id == 261) {
             if !g.terrain.collision(door.x + 16.0, door.y + 16.0) {
                 return Err(format!("main {number}: arena does not seal after entry"));
             }
         }
         for hit in 0..boss.health {
+            if number == 10 {
+                let expected_stage = (hit / 3 + 1) as u8;
+                for _ in 0..2000 {
+                    if g.entities.iter().any(|e| {
+                        e.first_boss
+                            .as_ref()
+                            .is_some_and(|boss| boss.stage == expected_stage)
+                    }) {
+                        break;
+                    }
+                    g.step(Input::default(), assets);
+                }
+            }
             let target = g.entities.iter().find(|e| e.id == boss.id).unwrap();
-            g.blasts.push(Blast {
-                x: target.x,
-                y: target.y - if boss.id == 267 { 63.0 } else { 72.0 },
-                kind: 1,
-                age: 4,
-            });
-            g.step(Input::default(), assets);
+            let [x, y] = if number == 10 {
+                let shapes = robot_shapes(target, g.frame, assets);
+                let Some(shape) = shapes.first() else {
+                    return Err("main 10: missing boss animation".into());
+                };
+                let [x, y, w, h] = shape.bounds.map(f64::from);
+                [target.x + x + w * 0.5, target.y + y + h * 0.5]
+            } else {
+                target.mother.as_ref().unwrap().heart_origin()
+            };
+            for _ in 0..if number == 20 { 3 } else { 1 } {
+                g.blasts.push(Blast {
+                    x,
+                    y,
+                    kind: 1,
+                    age: 5,
+                });
+                g.step(Input::default(), assets);
+            }
             let remaining = g.entities.iter().find(|e| e.id == boss.id).unwrap().health;
             if remaining != boss.health - hit - 1 {
                 return Err(format!("main {number}: boss cannot take hit {}", hit + 1));
             }
-            for _ in 0..121 {
+            if number == 20 {
+                g.player.x = 600.0;
+                g.player.vx = 0.0;
+            }
+            for _ in 0..if number == 20 { 165 } else { 121 } {
                 g.step(Input::default(), assets);
             }
         }
         if g.entities.iter().any(|e| e.id == boss.id && e.alive) {
             return Err(format!("main {number}: boss cannot die"));
         }
-        for door in g.entities.iter().filter(|e| e.id == 261) {
+        if number == 10 {
+            g.player.x = 1030.0;
+            g.player.vx = 0.0;
+            for _ in 0..101 {
+                g.step(Input::default(), assets);
+            }
+        }
+        for door in g
+            .entities
+            .iter()
+            .filter(|e| e.id == 261 && e.x > boss.home_x)
+        {
             if g.terrain.collision(door.x + 16.0, door.y + 16.0) {
                 return Err(format!(
                     "main {number}: exit remains sealed after boss death"
