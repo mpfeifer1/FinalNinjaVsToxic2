@@ -30,6 +30,29 @@ They use native Rust gameplay/rendering, not a Flash player or emulator.
 These reimplementations are playable, but not fidelity-complete copies.
 See rust\README.txt for controls, build instructions, and differences.
 
+Windows downloads and releases
+-----------------------------
+
+Download FinalNinjaVsToxic2-windows-x64.zip from this repository's GitHub
+Releases page. Extract the entire ZIP, then run FinalNinja.exe or Toxic2.exe.
+Keep the included assets folder beside both executables.
+
+The Windows release workflow checks formatting, tests and Clippy, builds both
+games, and runs their packaged self-tests before publishing the ZIP as a
+GitHub Release asset. Executables stay out of Git history.
+
+After committing and pushing the workflow and desired source changes, publish
+a version by pushing a tag:
+
+  git tag v0.1.0
+  git push origin v0.1.0
+
+Tags beginning with v trigger publication. Actions > Windows release > Run
+workflow can also build an existing version tag. The tag must contain the
+build files; automatic tag runs also require the workflow in that tagged
+commit. Rerunning the workflow replaces that release's ZIP.
+The workflow uses GitHub's automatic token; no additional secret is needed.
+
 Modern browsers do not run Flash natively. Open the SWFs with a compatible
 standalone Flash player or an emulator such as Ruffle. Compatibility and
 any original site restrictions still depend on the game and player.

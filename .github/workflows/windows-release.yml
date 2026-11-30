@@ -1,0 +1,97 @@
+name: Windows release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build and publish (for example, v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      CARGO_TERM_COLOR: always
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+
+      - name: Set up Node for source-reference tests
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+
+      - name: Set up Windows Rust
+        run: |
+          if (-not $env:RELEASE_TAG.StartsWith('v')) {
+            throw 'Release tags must begin with v.'
+          }
+          rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --component rustfmt --component clippy
+          if ($LASTEXITCODE -ne 0) { throw 'Rust installation failed.' }
+          rustup default stable-x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot select the Windows Rust toolchain.' }
+
+      - name: Check, build, and package both games
+        run: .\tools\build-windows.ps1
+
+      - name: Check packaged executables
+        run: |
+          foreach ($game in 'FinalNinja', 'Toxic2') {
+            & ".\rust\dist\$game.exe" --self-test
+            if ($LASTEXITCODE -ne 0) { throw "$game packaged self-test failed." }
+          }
+
+      - name: Create the ready-to-play archive
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'FinalNinjaVsToxic2-windows-x64.zip'
+          Compress-Archive -Path '.\rust\dist\*' -DestinationPath $archive -CompressionLevel Optimal
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($archive)
+          try {
+            $entries = @($zip.Entries | ForEach-Object { $_.FullName.Replace('/', '\') })
+            foreach ($file in @(
+              'FinalNinja.exe', 'Toxic2.exe', 'README.txt',
+              'assets\finalninja\ui\menus.json',
+              'assets\toxic2\art.json', 'assets\toxic2\environment.png'
+            )) {
+              if ($file -notin $entries) { throw "Archive is missing $file." }
+            }
+          }
+          finally {
+            $zip.Dispose()
+          }
+          "RELEASE_ARCHIVE=$archive" >> $env:GITHUB_ENV
+
+      - name: Publish the release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view $env:RELEASE_TAG --json tagName --jq .tagName *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:RELEASE_TAG $env:RELEASE_ARCHIVE --clobber
+          }
+          else {
+            gh release create $env:RELEASE_TAG $env:RELEASE_ARCHIVE --verify-tag --title $env:RELEASE_TAG --generate-notes
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing the release asset failed.' }
