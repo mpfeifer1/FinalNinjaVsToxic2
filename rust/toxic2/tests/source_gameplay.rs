@@ -60,6 +60,140 @@ fn phase(s: &str) -> Phase {
 }
 
 #[test]
+fn secret_two_platforms_follow_original_collapse_masks_and_only_return_on_reload() {
+    let a = assets();
+    let source: Value =
+        serde_json::from_str(include_str!("fixtures/environment-actionscript.json")).unwrap();
+    let mut g = Game::load(a, 2, true).unwrap();
+    let platform = g.entities.iter().find(|e| e.id == 262).unwrap().clone();
+    g.player.x = platform.x + 16.0;
+    g.player.y = platform.y;
+    g.player.vx = 0.0;
+    g.player.vy = 0.0;
+    g.player.grounded = true;
+    g.player.movement = Movement::default();
+    g.player.invulnerable = u32::MAX;
+    for frame in source["collapse"].as_array().unwrap() {
+        g.step(Input::default(), a);
+        let entity = g.entities.iter().find(|e| e.cell == platform.cell).unwrap();
+        assert_eq!(entity.animation_started, Some(1));
+        assert_eq!(entity.alive, !frame["removed"].as_bool().unwrap());
+        let stage = frame["stage"].as_u64().unwrap() as u8;
+        assert_eq!(
+            toxic2::environment::collapse_stage(frame["age"].as_u64().unwrap() as u32),
+            stage
+        );
+        let mask = a.sprite(&format!("coll_{stage}"), "", 0).unwrap();
+        for y in 0..32 {
+            for x in 0..32 {
+                let expected = a.pixel(mask, x, y);
+                let expected = if expected == [0, 255, 0, 255] {
+                    [0; 4]
+                } else {
+                    expected
+                };
+                let i = ((platform.y as usize + y) * g.terrain.width + platform.x as usize + x) * 4;
+                assert_eq!(
+                    &g.terrain.solid[i..i + 4],
+                    &expected,
+                    "Stage {stage}, {x},{y}"
+                );
+            }
+        }
+    }
+    for _ in 0..180 {
+        g.step(Input::default(), a);
+    }
+    assert!(
+        g.player.y > platform.y,
+        "Player must fall after the platform erodes"
+    );
+    assert!(
+        !g.entities
+            .iter()
+            .find(|e| e.cell == platform.cell)
+            .unwrap()
+            .alive
+    );
+    assert!(
+        Game::load(a, 2, true)
+            .unwrap()
+            .entities
+            .iter()
+            .any(|e| e.cell == platform.cell && e.alive)
+    );
+}
+
+#[test]
+fn original_level_six_spider_art_blocks_a_laser_above_the_floor() {
+    let mut g = Game::load(assets(), 6, false).unwrap();
+    let mut spider = g.entities.iter().find(|e| e.id == 241).unwrap().clone();
+    let mut laser = spider.clone();
+    (spider.x, spider.y, spider.home_x, spider.home_y) = (336.0, 350.0, 336.0, 350.0);
+    laser.id = 219;
+    (laser.x, laser.y, laser.home_x, laser.home_y) = (336.0, 80.0, 336.0, 80.0);
+    laser.path.clear();
+    g.entities = vec![laser, spider];
+    g.terrain = Terrain {
+        width: 768,
+        height: 640,
+        ground: vec![0; 768 * 640 * 4],
+        solid: vec![0; 768 * 640 * 4],
+        conveyors: vec![],
+        revision: 0,
+    };
+    g.terrain.rectangle(0, 500, 768, 32, true);
+    g.player.x = 600.0;
+    g.player.y = 500.0;
+    g.step(Input::default(), assets());
+    let blocked_y = g.beams[0].3;
+    assert!(blocked_y > 80.0 && blocked_y < g.entities[1].y);
+    g.entities[1].alive = false;
+    g.step(Input::default(), assets());
+    assert!(g.beams[0].3 >= 499.0);
+    assert!(g.beams[0].3 > blocked_y + 100.0);
+}
+
+#[test]
+fn original_bomb_station_finishes_collecting_before_it_can_refill_again() {
+    let mut g = Game::load(assets(), 5, false).unwrap();
+    let station = g.entities.iter().find(|e| e.id == 244).unwrap().clone();
+    g.player.invulnerable = u32::MAX;
+    for tick in 0..35 {
+        g.player.x = station.x + 16.0;
+        g.player.y = station.y;
+        g.player.vx = 0.0;
+        g.player.vy = 0.0;
+        g.player.grounded = true;
+        g.step(Input::default(), assets());
+        assert_eq!(
+            g.entities
+                .iter()
+                .find(|e| e.cell == station.cell)
+                .unwrap()
+                .animation_started,
+            Some(1),
+            "Collection must not restart at tick {tick}",
+        );
+    }
+    g.player.ammo = 1;
+    g.player.x = station.x + 16.0;
+    g.player.y = station.y;
+    g.player.vx = 0.0;
+    g.player.vy = 0.0;
+    g.step(Input::default(), assets());
+    assert_eq!(g.player.ammo, 5);
+    assert_eq!(
+        g.entities
+            .iter()
+            .find(|e| e.cell == station.cell)
+            .unwrap()
+            .animation_started,
+        Some(36),
+    );
+}
+
+#[test]
 fn original_level_one_and_four_decorative_fans_do_not_lift_the_player() {
     for level in [1, 4] {
         let fans: Vec<_> = Game::load(assets(), level, false)

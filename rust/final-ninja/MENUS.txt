@@ -55,7 +55,63 @@ Only ui\menus.json, ui\*.ttf and ui\<resource>\*.png are used for menus.
 They are separate from art.json, spotlights.json and gameplay exports.
 Resource entries record the source sprite/frame and SVG registration.
 All static text and level numbers are rendered from the SWF itself.
-Dynamic counters use exported original Bit Trip7 fonts (114 and 1812).
+Dynamic counters and HUD text use the original Bit Trip7 font variants.
+Gameplay HUD resources share this manifest but not the gameplay art.json.
+Regenerate only these additions without re-exporting the ending/menu films:
+  .\tools\export-ninja-ui.ps1 -JavaExe <java.exe> -FfdecJar <ffdec.jar> -GameplayOnly
+
+Gameplay fidelity / source references
+-------------------------------------
+Player.as::scrolling supplies the two building speeds (0.05 and 0.1),
+integer truncation, 550-pixel wrap, and horizontal-input-only virtual
+camera updates. SWF Back/338 is split at its original buildings_1 and
+buildings_2 children, leaving Back.as's eight bidirectional car trails
+between them. Cars retain the original speeds, heights, and wrap edges.
+
+Player.as::death plays aiiee and replaces the ninja with BangBigMC's
+24-frame explosion. Lethal hits retain the 20-tick ouch reaction; falling
+past the map dies immediately. Nonlethal hits play electric. Explosions
+finish beneath the game-over popup without restarting or moving the ninja.
+Wall slides use the original body/arm poses and both six-frame spark
+movies, positioned at the ninja's sides and faded at the last wall position.
+
+Game.as::levelComplete awards stealth (1000), dodger (1000), buddha
+(10000), and cream (1000). Alerting, taking damage, killing ordinary
+enemies (including colliding mines), or leaving cash behind invalidates
+the corresponding award. Killing the required boss does not invalidate
+buddha, matching Boss.as. The six result counters chain using
+score_counter_clip_479.as and ScoreTicker.as, including zero-value stages.
+Awards are added once to the real saved level score. HUD/result totals
+carry across Next; choose-level, retry, and R start a fresh run, as in the
+original buttons. The offline scores screen still reports local bests.
+
+MainTimeline frame 101 supplies health, score, alert, boss-health and
+control placement. Original panel art replaces the native debug-style
+HUD. Tutorial text uses Info.as's 39x44 collision rectangle, the original
+text_panel/2116 entrance/exit, and its original text/panel layout.
+The level-name MsgPanel fades for 25/50/25 frames; both boss introductions
+retain their original 101-frame films.
+
+All five layers of all twenty maps remain byte-identical to their
+recovered Levels_LevelN binary assets. This includes the original glass
+BackMC67..83, signs, lamps and background designs; no invented panes or
+changed collision have been added. Expanded culling preserves 128-pixel
+decorations whose origin lies outside the viewport. Explosion drawing
+now follows the foreground/sign layers, as in Game.as's display list.
+tests\fidelity.rs checks these assets and source-backed behaviors.
+The original glass appears in levels 11, 12, 14, 15 and 19; earlier
+levels intentionally retain their different original background designs.
+
+Bounded desktop scenes stage the real simulation in original maps and
+assert that the requested feature actually ran before saving a screenshot:
+  final-ninja.exe --level 1 --smoke-test 24 --smoke-scene death --screenshot death.png
+  final-ninja.exe --level 1 --smoke-test 80 --smoke-scene results --screenshot results.png
+  final-ninja.exe --level 1 --smoke-test 30 --smoke-scene hud --screenshot hud.png
+  final-ninja.exe --level 1 --smoke-test 25 --smoke-scene parallax --screenshot parallax.png
+  final-ninja.exe --level 14 --smoke-test 3 --smoke-scene glass --screenshot glass.png
+  final-ninja.exe --level 1 --smoke-test 8 --smoke-scene wall-slide --screenshot wall.png
+All smoke scenes mute audio, advance exactly one 25 Hz tick per rendered
+frame, never save progress, and require --smoke-test.
 
 From the repository root, with Java and FFDec available:
   .\tools\export-ninja-ui.ps1 -JavaExe <java.exe> -FfdecJar <ffdec.jar>
@@ -88,10 +144,8 @@ VM. FFDec rasterization and native dynamic-font grid fitting can differ
 from Flash. Captures are native framebuffer regressions, not pixel-golden
 comparisons against a running original player.
 
-The simulation does not expose the original four achievement predicates.
-Their result labels remain original, but the four bonus counters show zero
-instead of inventing achievements or altering gameplay scoring. Level
-score and locally persisted total are real native values.
-
-The existing gameplay HUD, simulation, source movement fixtures, story/
-vignette gameplay routing, and packaging are outside this menu restoration.
+The existing native physics/enemy approximation and story/vignette routing
+have not been replaced by a Flash VM. Random car positions need not match
+a particular original run. Dynamic text rasterization/wrapping may differ
+slightly from Flash even with its exported fonts. Packaging remains outside
+this package's fidelity changes.

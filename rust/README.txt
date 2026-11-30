@@ -63,7 +63,7 @@ Differences and verification scope
 
 These are playable native reimplementations, not fidelity-complete
 instruction-for-instruction ports. Enemy/boss choreography, some collision
-details, regeneration/collapse timing, and timeline-driven animation and
+details, and other timeline-driven animation and
 effects differ from Flash. Some story cutscenes and online account/scoreboard
 integrations are not reproduced. Full playthroughs of every stage have not
 been verified; loading and simulating a map is not proof of solvability.
@@ -149,8 +149,8 @@ Ninja menus use original title/level-map/help/popup/credits/ending artwork,
 fonts, button stops and timeline clocks. All six animated help pages and
 the original 766-frame ending are available. Menu time is independent of
 gameplay and display rate. Native dynamic-font rasterization can differ
-slightly; four achievement bonus counters remain zero because the native
-simulation does not expose their original predicates. See
+slightly. Achievement bonuses now track their original gameplay
+conditions and appear in level results instead of remaining zero. See
 final-ninja\MENUS.txt for screen coverage and offline behavior.
 Spotlights follow the original 200-frame horizontal/vertical paths and draw
 their following light trails with Lighten blending. Alarm detection uses
@@ -198,6 +198,20 @@ fonts, animation and stopped button states. Main and secret zones share
 the original map. Online scores remain offline; final Continue returns to
 the map rather than replaying the ending cinematic. Native confirmations
 reuse original artwork rather than nonexistent original confirmation clips.
+Platform bombs now use the original player-timeline launch markers, wide
+collision boundaries, launch velocities and five-tick freeze. Airborne
+platform bombs deploy below the player's feet rather than at hand height.
+Ordinary lasers use the original two-pass sampling and trigonometry and
+stop on opaque robot/bomb pixels, including animated spider arms. Normal
+laser beams do not detonate bombs; that remains the bomb zapper's behavior.
+Settled basic bombs additionally recheck their support so destroyed floors
+cannot leave them floating. This deliberately fixes the original Flash
+zero-velocity shortcut rather than preserving that defect.
+Tutorial gates now follow the first terminal's hack/read trigger and open
+in eleven-tick segments instead of disappearing after an unrelated blast.
+Boss gates retain their opening/closing clips after collision transitions.
+Bomb stations record collection time and finish the original 35-tick
+collection/recharge animation before allowing another refill.
 
 These are focused source-method comparisons, not proof that the entire
 Rust games run EXACTLY like Flash. The reference harness removes type
@@ -206,6 +220,11 @@ the original Flash VM. Camera-target selection and the differences listed
 above remain outside the verified parity scope.
 Stealth reproduces body fading, overlay-blended outlines, and eye glow;
 it does not reproduce Flash's cached, previous-frame masked screen grab.
+Ninja also restores the original parallax sky/building layers and traffic,
+death explosion/sound, wall-slide effects and HUD/tutorial/boss panels.
+Decoration overhangs remain visible when their tile origin is off-screen.
+Original glass placement is preserved in levels 11, 12, 14, 15 and 19;
+glass has not been invented for maps that did not contain it.
 
 Reproduce maps, reference fixtures, and rendering assets
 ------------------------------------------------------
@@ -219,6 +238,7 @@ From the repository root:
   node .\rust\toxic2\reference-gameplay.mjs --check
   node .\rust\toxic2\reference-player-contact.mjs --check
   node .\rust\toxic2\reference-digger.mjs --check
+  node .\rust\toxic2\reference-bomb-laser.mjs --check
 
 The game-specific export helpers in ..\tools use FFDec and Java to export
 the original sprites/audio; see their parameters and ..\decomps\README.txt.

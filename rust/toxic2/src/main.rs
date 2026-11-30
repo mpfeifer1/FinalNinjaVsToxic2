@@ -79,12 +79,17 @@ enum Screen {
 
 struct Renderer {
     atlas: Texture2D,
+    environment: toxic2::environment::Environment,
+    environment_atlas: Texture2D,
     backgrounds: BTreeMap<String, Texture2D>,
     ui: BTreeMap<String, Texture2D>,
     focus_enemy: bool,
+    focus_spider: bool,
+    focus_sludge: bool,
     ground: Texture2D,
     solid: Texture2D,
     revision: u32,
+    digit_advances: BTreeMap<char, f32>,
 }
 
 impl Renderer {
@@ -103,12 +108,23 @@ impl Renderer {
         let solid = Texture2D::from_rgba8(
             g.terrain.width as u16,
             g.terrain.height as u16,
-            &g.terrain.solid,
+            &toxic2::presentation::solid_pixels(g),
         );
         ground.set_filter(FilterMode::Nearest);
         solid.set_filter(FilterMode::Nearest);
+        let environment: toxic2::environment::Environment = serde_json::from_slice(
+            &std::fs::read(a.root.join("environment.json")).expect("Original environment metadata"),
+        )
+        .expect("Original environment metadata");
+        let environment_atlas = Texture2D::from_file_with_format(
+            &std::fs::read(a.root.join(&environment.file)).expect("Original environment artwork"),
+            Some(ImageFormat::Png),
+        );
+        environment_atlas.set_filter(FilterMode::Nearest);
         Self {
             atlas,
+            environment,
+            environment_atlas,
             ui: a
                 .metadata
                 .presentation
@@ -128,6 +144,8 @@ impl Renderer {
                 })
                 .unwrap_or_default(),
             focus_enemy: false,
+            focus_spider: false,
+            focus_sludge: false,
             backgrounds: a
                 .metadata
                 .backgrounds
@@ -143,6 +161,15 @@ impl Renderer {
             ground,
             solid,
             revision: g.terrain.revision,
+            digit_advances: serde_json::from_slice::<serde_json::Value>(
+                &std::fs::read(a.root.join("visuals.json")).expect("Original visual metadata"),
+            )
+            .expect("Original visual metadata")["numeric_advances"]
+                .as_object()
+                .expect("Original font numeric advances")
+                .iter()
+                .map(|(key, value)| (key.chars().next().unwrap(), value.as_f64().unwrap() as f32))
+                .collect(),
         }
     }
     fn reset(&mut self, g: &Game) {
@@ -154,7 +181,7 @@ impl Renderer {
         self.solid = Texture2D::from_rgba8(
             g.terrain.width as u16,
             g.terrain.height as u16,
-            &g.terrain.solid,
+            &toxic2::presentation::solid_pixels(g),
         );
         self.ground.set_filter(FilterMode::Nearest);
         self.solid.set_filter(FilterMode::Nearest);
@@ -207,7 +234,30 @@ impl Renderer {
             );
         }
     }
-    fn world(&mut self, a: &Assets, g: &Game) {
+    fn environment_layer(&self, layer: &toxic2::environment::Layer, origin: Vec2) {
+        if let Some(r) = self.environment.frame(layer.name, layer.age) {
+            let x = origin.x + layer.x + r[4] * layer.sx;
+            let y = origin.y + layer.y + r[5] * layer.sy;
+            let width = r[2] * layer.sx;
+            let height = r[3] * layer.sy;
+            if x + width <= 0.0 || x >= 550.0 || y + height <= 0.0 || y >= 400.0 {
+                return;
+            }
+            draw_texture_ex(
+                &self.environment_atlas,
+                x,
+                y,
+                WHITE,
+                DrawTextureParams {
+                    source: Some(Rect::new(r[0], r[1], r[2], r[3])),
+                    dest_size: Some(vec2(width, height)),
+                    ..Default::default()
+                },
+            );
+        }
+    }
+
+    fn world(&mut self, a: &Assets, g: &Game, save: &Save) {
         if self.revision != g.terrain.revision {
             self.ground.update(&Image {
                 bytes: g.terrain.ground.clone(),
@@ -215,16 +265,18 @@ impl Renderer {
                 height: g.terrain.height as u16,
             });
             self.solid.update(&Image {
-                bytes: g.terrain.solid.clone(),
+                bytes: toxic2::presentation::solid_pixels(g),
                 width: g.terrain.width as u16,
                 height: g.terrain.height as u16,
             });
             self.revision = g.terrain.revision;
         }
-        let focus = g
-            .entities
-            .iter()
-            .find(|e| self.focus_enemy && matches!(e.id, 207 | 208) && e.alive);
+        let focus = g.entities.iter().find(|e| {
+            e.alive
+                && ((self.focus_enemy && matches!(e.id, 207 | 208))
+                    || (self.focus_spider && e.id == 241)
+                    || (self.focus_sludge && matches!(e.id, 257 | 258 | 268..=271)))
+        });
         let scroll = g.camera_position(
             focus.map_or(g.player.x, |e| e.x),
             focus.map_or(g.player.y, |e| e.y),
@@ -289,10 +341,29 @@ impl Renderer {
         draw_texture(&self.ground, -cx, -cy, WHITE);
         draw_texture(&self.solid, -cx, -cy, WHITE);
         for e in &g.entities {
+            if matches!(e.id, 261 | 275) {
+                if let Some(visual) = toxic2::presentation::gate_visual(
+                    e.health,
+                    e.animation_started
+                        .map(|start| g.frame.saturating_sub(start)),
+                ) {
+                    self.sprite(
+                        a,
+                        visual.name,
+                        "default",
+                        visual.frame,
+                        e.x as f32 - cx,
+                        e.y as f32 - cy,
+                        false,
+                        WHITE,
+                    );
+                }
+                continue;
+            }
             if !e.alive {
                 continue;
             }
-            let (mut x, mut y) = (e.x as f32 - cx, e.y as f32 - cy);
+            let (mut x, y) = (e.x as f32 - cx, e.y as f32 - cy);
             if let Some(zapper) = &e.zapper {
                 if zapper.visible {
                     if let Some([dx, dy]) = zapper.beam {
@@ -315,12 +386,18 @@ impl Renderer {
                         y,
                         false,
                         WHITE,
-                        f32::from(zapper.angle).to_radians(),
+                        f32::from(zapper.angle),
                     );
                 }
                 continue;
             }
             if !(-200.0..750.0).contains(&x) || !(-350.0..650.0).contains(&y) {
+                continue;
+            }
+            if matches!(e.id, 201..=203 | 255..=258 | 268..=271) {
+                for layer in toxic2::environment::acid_tile(e.id, g.frame.saturating_sub(1)) {
+                    self.environment_layer(&layer, vec2(x, y));
+                }
                 continue;
             }
             let name = match e.id {
@@ -379,8 +456,43 @@ impl Renderer {
                 continue;
             }
             if matches!(e.id, 244..=246 | 273) {
-                self.sprite(a, "bomb_spawner", "", g.frame, x, y, false, WHITE);
-                y -= 32.0;
+                let age = toxic2::presentation::pickup_age(g.frame, e.animation_started);
+                let spawner = toxic2::presentation::spawner_visual(age);
+                self.sprite(
+                    a,
+                    spawner.name,
+                    "default",
+                    spawner.frame,
+                    x,
+                    y,
+                    false,
+                    WHITE,
+                );
+                let pickup = toxic2::presentation::pickup_visual(e.id, g.frame, age);
+                self.sprite(
+                    a,
+                    pickup.name,
+                    "default",
+                    pickup.frame,
+                    x,
+                    y - 32.0,
+                    false,
+                    WHITE,
+                );
+                continue;
+            }
+            if e.id == 241 {
+                self.sprite(
+                    a,
+                    "spider_visual",
+                    "default",
+                    toxic2::presentation::spider_visual_frame(e.timer),
+                    x,
+                    y,
+                    false,
+                    WHITE,
+                );
+                continue;
             }
             let fallback = format!("tile_{}", e.id);
             let sprite = if name.is_empty() { &fallback } else { name };
@@ -391,6 +503,18 @@ impl Renderer {
             }
             let state = if collecting {
                 "collect"
+            } else if e.id == 262 {
+                if e.animation_started.is_some() {
+                    "collapse"
+                } else {
+                    "normal"
+                }
+            } else if e.id == 274 {
+                if e.health == 1 {
+                    "not_hacked"
+                } else {
+                    "hacked"
+                }
             } else if e.id == 261 {
                 if e.health == 2 { "close" } else { "open" }
             } else if e.id == 230 && e.timer > 0 {
@@ -436,7 +560,15 @@ impl Renderer {
                 if collecting {
                     g.completion.as_ref().unwrap().age
                 } else {
-                    if e.id == 266 {
+                    if e.id == 274 {
+                        e.animation_started
+                            .map_or(e.timer.saturating_sub(1), |start| {
+                                g.frame.saturating_sub(start)
+                            })
+                    } else if e.id == 262 {
+                        e.animation_started
+                            .map_or(0, |start| g.frame.saturating_sub(start).min(28))
+                    } else if e.id == 266 {
                         e.timer.saturating_sub(1)
                     } else {
                         g.frame
@@ -451,19 +583,6 @@ impl Renderer {
                 },
                 tint,
             );
-            if e.id == 241 {
-                draw_line(e.home_x as f32 - cx, e.home_y as f32 - cy, x, y, 1.0, GRAY);
-            }
-            if matches!(e.id, 260 | 267) {
-                draw_rectangle(175.0, 43.0, 200.0, 8.0, BLACK);
-                draw_rectangle(
-                    176.0,
-                    44.0,
-                    198.0 * e.health as f32 / if e.id == 260 { 9.0 } else { 5.0 },
-                    6.0,
-                    RED,
-                );
-            }
         }
         for &(x, y, ex, ey) in &g.beams {
             if let Some(emitter) = g
@@ -622,44 +741,94 @@ impl Renderer {
                 WHITE,
             );
         }
-        draw_rectangle(0.0, 0.0, 550.0, 35.0, Color::new(0.06, 0.1, 0.08, 0.92));
-        for i in 0..4 {
-            draw_rectangle(
-                12.0 + i as f32 * 19.0,
-                12.0,
-                15.0,
-                12.0,
-                if i < p.health { LIME } else { DARKGRAY },
-            );
+        for layer in toxic2::environment::acid_pool(
+            scroll,
+            g.terrain.width,
+            g.terrain.height,
+            g.frame.saturating_sub(1),
+        ) {
+            self.environment_layer(&layer, Vec2::ZERO);
         }
-        text(
-            &format!(
-                "{} {:02}   CELLS {}",
-                if g.secret { "SECRET" } else { "LEVEL" },
-                g.number,
-                g.cells.len()
-            ),
-            100.0,
-            23.0,
-            16.0,
+        self.sprite(
+            a,
+            &format!("hud_health_{}", p.health.clamp(0, 4)),
+            "default",
+            0,
+            365.5,
+            379.0,
+            false,
             WHITE,
         );
-        text(
+        self.sprite(
+            a,
             &format!(
-                "{} {}",
-                ["", "BASIC", "PLATFORM", "DIGGER", "RUNNER"][p.bomb_type as usize],
+                "hud_bomb_{}_{}",
+                p.bomb_type,
                 if p.bomb_type == 1 {
-                    "INF".into()
+                    5
                 } else {
-                    p.ammo.to_string()
+                    p.ammo.clamp(1, 5)
                 }
             ),
-            325.0,
-            23.0,
-            16.0,
-            YELLOW,
+            "default",
+            0,
+            12.0,
+            382.0,
+            false,
+            WHITE,
         );
-        text("P pause", 475.0, 23.0, 13.0, GRAY);
+        self.sprite(
+            a,
+            "hud_cell_panel",
+            "default",
+            0,
+            479.0,
+            382.0,
+            false,
+            WHITE,
+        );
+        for (digit, offset) in toxic2::presentation::hud_digits(
+            toxic2::presentation::hud_cell_count(save, g),
+            &self.digit_advances,
+        ) {
+            self.sprite(
+                a,
+                &format!("hud_digit_{digit}"),
+                "default",
+                0,
+                479.0 + offset,
+                382.0,
+                false,
+                WHITE,
+            );
+        }
+        if g.arena_active
+            && let Some(boss) = g
+                .entities
+                .iter()
+                .find(|e| matches!(e.id, 260 | 267) && e.alive)
+        {
+            self.sprite(
+                a,
+                &format!(
+                    "hud_boss{}_{}",
+                    if boss.id == 260 { 1 } else { 2 },
+                    boss.health.clamp(0, if boss.id == 260 { 9 } else { 5 })
+                ),
+                "default",
+                0,
+                178.0,
+                12.0,
+                false,
+                WHITE,
+            );
+        }
+        let pause = if pause_hover(a) {
+            "hud_pause_over"
+        } else {
+            "hud_pause_up"
+        };
+        self.sprite(a, pause, "default", 0, 451.9, 16.85, false, WHITE);
         if g.message_time > 0
             && let Some(presentation) = &a.metadata.presentation
         {
@@ -803,6 +972,14 @@ fn mouse_ui() -> Vec2 {
     )
 }
 
+fn pause_hover(a: &Assets) -> bool {
+    a.sprite_geometry("hud_pause_up", "default", 0, false)
+        .is_some_and(|geometry| {
+            let [x, y, w, h] = geometry.bounds;
+            Rect::new(451.9 + x, 16.85 + y, w, h).contains(mouse_ui())
+        })
+}
+
 async fn run(
     smoke: Option<usize>,
     initial: Option<usize>,
@@ -825,10 +1002,32 @@ async fn run(
     if smoke.is_some() && smoke_scene.as_deref() == Some("diggers") {
         game = digger_smoke_game(&assets);
     }
+    if smoke.is_some() && smoke_scene.as_deref() == Some("genesis") {
+        let cols = game.level.cols;
+        if let Some(cell) = (cols + 1..game.level.background.len() - cols - 1).find(|&cell| {
+            [-1, 0, 1].iter().all(|dy| {
+                [-1, 0, 1].iter().all(|dx| {
+                    game.level.background[(cell as isize + dy * cols as isize + dx) as usize] == 240
+                })
+            })
+        }) {
+            let x = (cell % cols * 32 + 16) as f64;
+            let y = (cell / cols * 32 + 16) as f64;
+            game.player.x = x;
+            game.player.y = y - 80.0;
+            game.player.invulnerable = u32::MAX;
+            game.blasts.push(toxic2::game::Blast {
+                x,
+                y,
+                kind: 3,
+                age: 0,
+            });
+        }
+    }
     if smoke.is_some() {
         if matches!(
             smoke_scene.as_deref(),
-            Some("conveyors" | "moving-laser" | "zapper")
+            Some("conveyors" | "moving-laser" | "zapper" | "spider" | "boss-hud")
         ) {
             let target = game
                 .entities
@@ -838,13 +1037,22 @@ async fn run(
                         e.id == 232
                     } else if smoke_scene.as_deref() == Some("zapper") {
                         e.id == 228
+                    } else if smoke_scene.as_deref() == Some("spider") {
+                        e.id == 241
+                    } else if smoke_scene.as_deref() == Some("boss-hud") {
+                        matches!(e.id, 260 | 267)
                     } else {
                         (211..=222).contains(&e.id) && e.path.len() > 1
                     }
                 })
                 .expect("Environment smoke target");
             game.player.x = target.x + 120.0;
-            game.player.y = target.y + if target.id == 232 { 0.0 } else { 100.0 };
+            game.player.y = target.y
+                + if matches!(target.id, 232 | 260 | 267) {
+                    0.0
+                } else {
+                    100.0
+                };
             game.player.vx = 0.0;
             game.player.vy = 0.0;
             game.player.invulnerable = u32::MAX;
@@ -874,22 +1082,41 @@ async fn run(
         }
         let id = match smoke_scene.as_deref() {
             Some("completion") => Some(223),
-            Some("info") => Some(274),
+            Some("info" | "gates") => Some(274),
+            Some("station") => Some(273),
+            Some("collapse") => Some(262),
             _ => None,
         };
         if let Some(id) = id
             && let Some(target) = game
                 .entities
                 .iter()
-                .find(|e| e.id == id || id == 274 && e.id == 229)
+                .find(|e| {
+                    e.id == id || id == 274 && e.id == 229 || id == 273 && matches!(e.id, 244..=246)
+                })
                 .cloned()
         {
             game.player.x = target.x + 16.0;
-            game.player.y = target.y + 26.0;
+            game.player.y = target.y
+                + if id == 273 {
+                    -2.0
+                } else if id == 262 {
+                    0.0
+                } else {
+                    26.0
+                };
             game.player.vx = 0.0;
             game.player.vy = 0.0;
             game.player.grounded = true;
             game.player.invulnerable = u32::MAX;
+            if smoke_scene.as_deref() == Some("gates") {
+                game.blasts.push(game::Blast {
+                    x: target.x,
+                    y: target.y,
+                    kind: 1,
+                    age: 0,
+                });
+            }
         }
     }
     fn digger_smoke_game(assets: &Assets) -> Game {
@@ -957,6 +1184,8 @@ async fn run(
     let mut renderer = Renderer::new(&assets, &game);
     let mut menus = Menus::new(&assets).expect("Recovered original menus");
     renderer.focus_enemy = focus_enemy;
+    renderer.focus_spider = smoke.is_some() && smoke_scene.as_deref() == Some("spider");
+    renderer.focus_sludge = smoke.is_some() && smoke_scene.as_deref() == Some("sludge");
     let mut save = Save::load();
     let mut menu_audio = AudioSettings::load(save.muted);
     save.muted = menu_audio.music_muted && menu_audio.effects_muted;
@@ -1076,7 +1305,13 @@ async fn run(
                 save_error = e;
             }
         }
-        if !menu_smoke && (is_key_pressed(KeyCode::P) || is_key_pressed(KeyCode::Escape)) {
+        if !menu_smoke
+            && (is_key_pressed(KeyCode::P)
+                || is_key_pressed(KeyCode::Escape)
+                || (screen == Screen::Playing
+                    && is_mouse_button_pressed(MouseButton::Left)
+                    && pause_hover(&assets)))
+        {
             screen = match screen {
                 Screen::Playing => Screen::Pause,
                 Screen::Pause => Screen::Playing,
@@ -1104,6 +1339,9 @@ async fn run(
                 accumulator = 1.0 / 30.0;
             }
             while accumulator >= 1.0 / 30.0 {
+                if matches!(smoke_scene.as_deref(), Some("gates" | "station")) && frames == 3 {
+                    game.player.x += 120.0;
+                }
                 let input = if smoke.is_some() {
                     if smoke_wall_jump && game.player.wall != 0 && wall_jump_direction.is_none() {
                         wall_jump_direction = Some(-game.player.facing);
@@ -1182,7 +1420,7 @@ async fn run(
                 | Screen::ConfirmGame
                 | Screen::ConfirmCells
         ) {
-            renderer.world(&assets, &game);
+            renderer.world(&assets, &game, &save);
         }
         let name = match screen {
             Screen::Title => "title",
@@ -1471,9 +1709,6 @@ async fn run(
         }
         if !save_error.is_empty() {
             text(&format!("Save error: {save_error}"), 8.0, 395.0, 12.0, RED);
-        }
-        if matches!(screen, Screen::Pause | Screen::Playing) {
-            text(LEVEL_NAMES[game.number - 1], 8.0, 395.0, 12.0, GRAY);
         }
         if !menu_smoke && is_key_pressed(KeyCode::F11) {
             fullscreen = !fullscreen;

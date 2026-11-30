@@ -1,7 +1,8 @@
 param(
     [string]$JavaExe = $env:JAVA_EXE,
     [string]$FfdecJar = $env:FFDEC_JAR,
-    [string]$WorkDirectory = (Join-Path $PSScriptRoot 'ninja-ui-work')
+    [string]$WorkDirectory = (Join-Path $PSScriptRoot 'ninja-ui-work'),
+    [switch]$GameplayOnly
 )
 $ErrorActionPreference = 'Stop'
 if (-not $JavaExe) { $JavaExe = (Get-Command java -ErrorAction Stop).Source }
@@ -151,6 +152,37 @@ foreach ($node in @($sprites[2091].subTags.item | Where-Object {
 
 $gameDisplay = Get-DisplayList $tags.item 101
 $manifest.screens['hud'] = @{ source_id=0; source_frame=101; buttons=(Get-Buttons $gameDisplay) }
+foreach ($health in 0..3) {
+    Add-Resource "hud-health-$health" (Get-DisplayList $sprites[2103].subTags.item (4 - $health)) 1 2103 (4 - $health)
+}
+foreach ($entry in @(
+    @('hud-score', 2107, 'score'),
+    @('hud-alert', 2111, 'alert_time'),
+    @('hud-boss', 2118, 'bar')
+)) {
+    $display = Get-DisplayList $sprites[$entry[1]].subTags.item 1
+    $static = @($display | Where-Object { $_.GetAttribute('name') -ne $entry[2] })
+    Add-Resource $entry[0] $static 1 $entry[1] 1
+}
+Add-Resource 'hud-boss-bar' (Get-DisplayList $sprites[2117].subTags.item 1) 1 2117 1
+Add-Resource 'hud-sky' @($gameDisplay | Where-Object depth -eq '2') 1 0 101
+$back = Get-DisplayList $sprites[338].subTags.item 1
+Add-Resource 'hud-buildings-1' @($back | Where-Object name -eq 'buildings_1') 1 338 1
+Add-Resource 'hud-buildings-2' @($back | Where-Object name -eq 'buildings_2') 1 338 1
+$display = Get-DisplayList $sprites[2115].subTags.item 1
+Add-Resource 'hud-help-panel' @($display | Where-Object name -ne 'message_text') 1 2115 1
+$manifest.hud_help_in = @(foreach ($frame in 10..15) {
+    $display = Get-DisplayList $sprites[2116].subTags.item $frame
+    [double]$display[0].matrix.translateY / 20
+})
+$manifest.hud_help_out = @(foreach ($frame in 26..30) {
+    $display = Get-DisplayList $sprites[2116].subTags.item $frame
+    [double]$display[0].matrix.translateY / 20
+})
+foreach ($boss in 1..2) {
+    $id = if ($boss -eq 1) { 2128 } else { 2133 }
+    Add-Resource "hud-boss-intro-$boss" @($gameDisplay | Where-Object characterId -eq $id) 101 $id 1
+}
 foreach ($id in ($actions.Keys | Sort-Object)) {
     $sprite = $sprites[$id]
     if (-not $sprite) { throw "Missing UI button $id" }
@@ -204,6 +236,7 @@ foreach ($tag in $sprites[1897].subTags.item) {
     }
 }
 
+if ($GameplayOnly) { $jobs = @($jobs | Where-Object name -Like 'hud-*') }
 [IO.File]::WriteAllText("$WorkDirectory\ui.xml", $xml.OuterXml, [Text.UTF8Encoding]::new($false))
 Invoke-Ffdec @('-xml2swf', "$WorkDirectory\ui.xml", "$WorkDirectory\ui.swf") 'swf'
 $ids = ($jobs | ForEach-Object id) -join ','
@@ -225,9 +258,18 @@ foreach ($sprite in @($tags.item | Where-Object { $_.type -eq 'DefineSpriteTag' 
 [IO.File]::WriteAllText("$WorkDirectory\registration.xml", $xml.OuterXml, [Text.UTF8Encoding]::new($false))
 Invoke-Ffdec @('-xml2swf', "$WorkDirectory\registration.xml", "$WorkDirectory\registration.swf") 'registration'
 Invoke-Ffdec @('-onerror', 'abort', '-selectid', $ids, '-format', 'sprite:svg', '-export', 'sprite', "$WorkDirectory\svg", "$WorkDirectory\registration.swf") 'svg'
-Invoke-Ffdec @('-selectid', '114,1812', '-format', 'font:ttf', '-export', 'font', "$WorkDirectory\fonts", "$repo\decomps\finalninja\game.swf") 'font'
+Invoke-Ffdec @('-selectid', '27,50,114,1812,2105', '-format', 'font:ttf', '-export', 'font', "$WorkDirectory\fonts", "$repo\decomps\finalninja\game.swf") 'font'
 Copy-Item (Get-ChildItem "$WorkDirectory\fonts" -Recurse -Filter '1812_*.ttf' | Select-Object -First 1).FullName "$output\score.ttf" -Force
 Copy-Item (Get-ChildItem "$WorkDirectory\fonts" -Recurse -Filter '114_*.ttf' | Select-Object -First 1).FullName "$output\menu.ttf" -Force
+Copy-Item (Get-ChildItem "$WorkDirectory\fonts" -Recurse -Filter '2105_*.ttf' | Select-Object -First 1).FullName "$output\hud.ttf" -Force
+Copy-Item (Get-ChildItem "$WorkDirectory\fonts" -Recurse -Filter '50_*.ttf' | Select-Object -First 1).FullName "$output\alert.ttf" -Force
+Copy-Item (Get-ChildItem "$WorkDirectory\fonts" -Recurse -Filter '27_*.ttf' | Select-Object -First 1).FullName "$output\message.ttf" -Force
+if ($GameplayOnly) {
+    $existing = Get-Content "$output\menus.json" -Raw | ConvertFrom-Json -AsHashtable
+    $existing.hud_help_in = $manifest.hud_help_in
+    $existing.hud_help_out = $manifest.hud_help_out
+    $manifest = $existing
+}
 $pngDirs = @(Get-ChildItem "$WorkDirectory\png" -Directory)
 $svgDirs = @(Get-ChildItem "$WorkDirectory\svg" -Directory)
 foreach ($job in $jobs) {
@@ -242,6 +284,15 @@ foreach ($job in $jobs) {
         $matrix = $Matches[1].Split(',') | ForEach-Object { [double]::Parse($_.Trim(), [cultureinfo]::InvariantCulture) }
         $offset = @(-$matrix[4], -$matrix[5])
     }
+    if ($job.name -like 'hud-boss-intro-*') {
+        # FFDec's PNG renderer pads this timeline's horizontal blur by 50px
+        # on each side; its SVG bounds omit that padding.
+        $bytes = [IO.File]::ReadAllBytes((Join-Path $png.FullName '1.png'))
+        [array]::Reverse($bytes, 16, 4)
+        $pngWidth = [BitConverter]::ToUInt32($bytes, 16)
+        $svgWidth = [double]::Parse($vector.DocumentElement.width.Replace('px', ''), [cultureinfo]::InvariantCulture)
+        $offset[0] -= ($pngWidth - [math]::Ceiling($svgWidth)) / 2
+    }
     $destination = Join-Path $output $job.name
     New-Item -ItemType Directory -Force $destination | Out-Null
     $files = @(Get-ChildItem $png.FullName -Filter '*.png' | Sort-Object { [int]$_.BaseName })
@@ -253,5 +304,6 @@ foreach ($job in $jobs) {
         frames=@($files | ForEach-Object { "ui/$($job.name)/$($_.Name)" })
     }
 }
-$manifest | ConvertTo-Json -Depth 12 | Set-Content "$output\menus.json" -Encoding utf8NoBOM
+$metadata = ($manifest | ConvertTo-Json -Depth 12).Replace("`r`n", "`n")
+[IO.File]::WriteAllText("$output\menus.json", $metadata + "`n", [Text.UTF8Encoding]::new($false))
 Write-Host "Restored $($jobs.Count) UI resources at $output; gameplay manifests untouched."

@@ -2,7 +2,7 @@
 use crate::{
     geometry::{Point, Rect},
     level::Level,
-    presentation::StealthAppearance,
+    presentation::{Bonuses, StealthAppearance, Tutorial, WallSlide, player_registration},
 };
 use std::sync::OnceLock;
 
@@ -179,6 +179,9 @@ pub struct Player {
     pub stealth: StealthAppearance,
     pub immunity: u32,
     pub wall: i32,
+    pub wall_slide: WallSlide,
+    pub wall_sliding: bool,
+    wall_slide_ticks: u32,
     pub rope: Option<Rope>,
     jump_strength: f64,
     forced_jump: u32,
@@ -647,6 +650,7 @@ pub enum Sound {
     Impact,
     Coin,
     Hurt,
+    Die,
     EnemyDie,
     Alert,
     Electric,
@@ -672,8 +676,13 @@ pub struct Game {
     pub effects: Vec<Effect>,
     pub target_challenge: bool,
     pub ever_alerted: bool,
+    pub pacifist: bool,
+    pub unhurt: bool,
+    pub bonuses: Bonuses,
+    pub tutorial: Tutorial,
     spawners: Vec<Spawner>,
     finish_delay: u32,
+    lethal_ticks: u32,
 }
 
 impl Game {
@@ -751,6 +760,9 @@ impl Game {
                 stealth: StealthAppearance::default(),
                 immunity: 0,
                 wall: 0,
+                wall_slide: WallSlide::default(),
+                wall_sliding: false,
+                wall_slide_ticks: 0,
                 rope: None,
                 jump_strength: 0.0,
                 forced_jump: 0,
@@ -773,41 +785,85 @@ impl Game {
             effects: Vec::new(),
             target_challenge: false,
             ever_alerted: false,
+            pacifist: true,
+            unhurt: true,
+            bonuses: Bonuses::default(),
+            tutorial: Tutorial::default(),
             spawners,
             finish_delay: 0,
+            lethal_ticks: 0,
         })
     }
 
     pub fn step(&mut self, input: Input) {
         self.events.clear();
-        if self.status != Status::Playing {
-            return;
-        }
-        self.frame += 1;
         for effect in &mut self.effects {
             effect.tick += 1;
         }
         self.effects.retain(|effect| effect.tick < effect.duration);
+        if self.status != Status::Playing {
+            return;
+        }
+        self.frame += 1;
         self.map.alert = self.alert_ticks > 0;
         self.update_player(input);
         self.update_devices();
         self.update_actors();
         self.update_shots(input.mouse);
         self.collect_body();
+        let hint = self.level.signs.iter().find(|sign| {
+            let Ok(index) = usize::try_from(sign.number) else {
+                return false;
+            };
+            let Ok(layer) = usize::try_from(sign.layer) else {
+                return false;
+            };
+            self.level
+                .layers
+                .get(layer)
+                .and_then(|tiles| tiles.get(index))
+                == Some(&Some(1))
+                && overlaps(
+                    self.player.pos,
+                    24.0,
+                    42.0,
+                    point(
+                        (index % self.level.width) as f64 * 64.0 + 31.5,
+                        (index / self.level.width) as f64 * 64.0 + 33.0,
+                    ),
+                    39.0,
+                    44.0,
+                )
+        });
+        self.tutorial.step(hint.map(|sign| sign.text.as_str()));
         self.update_spawners();
         self.alert_presentation.step(&mut self.alert_ticks);
         self.map.alert = self.alert_ticks > 0;
-        if self.player.pos.y > self.map.height as f64 * 64.0 + 80.0 {
+        if self.player.pos.y > self.map.height as f64 * 64.0 - 1.0 {
             self.player.health = 0;
+            self.lethal_ticks = 0;
         }
         if self.player.health <= 0 {
-            self.status = Status::Dead;
-            self.player.rope = None;
+            self.lethal_ticks = self.lethal_ticks.saturating_sub(1);
+            if self.lethal_ticks == 0 {
+                self.status = Status::Dead;
+                self.player.rope = None;
+                self.player.wall_slide = WallSlide::default();
+                self.effects.push(Effect {
+                    sprite: "BangBigMC",
+                    pos: point(
+                        player_registration(self.player.pos).x,
+                        player_registration(self.player.pos).y - 21.0,
+                    ),
+                    tick: 0,
+                    duration: 24,
+                });
+                self.events.push(Sound::Die);
+            }
         } else if self.finish_delay > 0 {
             self.finish_delay -= 1;
             if self.finish_delay == 0 {
-                self.status = Status::Complete;
-                self.events.push(Sound::Complete);
+                self.complete_level();
             }
         }
     }
@@ -815,7 +871,7 @@ impl Game {
     fn update_player(&mut self, mut input: Input) {
         let p = &mut self.player;
         p.immunity = p.immunity.saturating_sub(1);
-        if p.immunity > 50 {
+        if p.immunity > 50 || p.health <= 0 {
             input.horizontal = 0;
             input.jump = false;
             input.mouse = false;
@@ -904,6 +960,15 @@ impl Game {
         let contact = move_body(&self.map, &mut p.pos, velocity, 24.0, 42.0);
         p.grounded = contact.ground;
         p.wall = contact.wall;
+        if contact.wall != 0 && !wall_jump {
+            p.wall_slide_ticks = 25;
+        } else {
+            p.wall_slide_ticks = p.wall_slide_ticks.saturating_sub(1);
+        }
+        let (_, adjacent_wall) = rope_contacts(&self.map, p.pos);
+        if p.grounded || wall_jump || adjacent_wall == 0 || p.pos.y <= p.previous.y {
+            p.wall_slide_ticks = 0;
+        }
         if contact.wall != 0 {
             p.previous.x = p.pos.x;
         }
@@ -940,6 +1005,17 @@ impl Game {
         }
         p.was_jump = input.jump;
         p.was_mouse = input.mouse;
+        let sliding = !p.grounded
+            && p.pos.y > p.previous.y
+            && p.rope.is_none()
+            && p.immunity <= 50
+            && p.health > 0
+            && p.wall_slide_ticks > 0;
+        p.wall_sliding = sliding;
+        p.wall_slide.step(
+            if sliding { p.facing } else { 0 },
+            player_registration(p.pos),
+        );
     }
 
     pub fn hurt(&mut self) {
@@ -947,10 +1023,34 @@ impl Game {
             return;
         }
         self.player.health -= 1;
+        self.unhurt = false;
+        if self.player.health == 0 {
+            self.lethal_ticks = 20;
+        }
         self.player.immunity = 60;
         self.player.cloaked = false;
         self.player.rope = None;
         self.events.push(Sound::Hurt);
+    }
+
+    fn complete_level(&mut self) {
+        if self.status != Status::Playing {
+            return;
+        }
+        self.bonuses = Bonuses {
+            stealth: if self.ever_alerted { 0 } else { 1000 },
+            dodger: if self.unhurt { 1000 } else { 0 },
+            buddha: if self.pacifist { 10000 } else { 0 },
+            cream: if self.coins == self.total_coins {
+                1000
+            } else {
+                0
+            },
+        };
+        self.score += self.bonuses.total();
+        self.status = Status::Complete;
+        self.player.running = false;
+        self.events.push(Sound::Complete);
     }
 
     pub fn trigger_alert(&mut self) {
@@ -1245,6 +1345,7 @@ impl Game {
                 && overlaps(player, 24.0, 42.0, actor.center(), w, h);
             hurt |= contact;
             if contact && matches!(actor.id, 335 | 360 | 369 | 370) {
+                self.pacifist = false;
                 actor.health = 0;
                 actor.death_frame = self.frame;
                 self.effects.push(Effect {
@@ -1312,6 +1413,9 @@ impl Game {
                             }
                             self.events.push(Sound::Impact);
                             if !actor.alive() {
+                                if !matches!(actor.id, 381 | 382) {
+                                    self.pacifist = false;
+                                }
                                 actor.death_frame = self.frame;
                                 self.effects.push(Effect {
                                     sprite: if matches!(actor.id, 381 | 382) {
@@ -1439,8 +1543,15 @@ impl Game {
         }
         match pickup.id {
             390 => {
-                self.status = Status::Complete;
-                self.events.push(Sound::Complete);
+                let pos = pickup.pos;
+                pickup.active = false;
+                self.effects.push(Effect {
+                    sprite: "FinishFadeMC",
+                    pos,
+                    tick: 0,
+                    duration: 21,
+                });
+                self.complete_level();
                 return;
             }
             376 => {

@@ -328,7 +328,8 @@ fn production_fuse_callback_hides_both_layers_without_restart_on_attachment() {
                 (blast.x - 200.0 - row["explosion_position"][0].as_f64().unwrap()).abs() < 1e-8
             );
             assert!(
-                (blast.y - 200.0 - row["explosion_position"][1].as_f64().unwrap()).abs() < 1e-8
+                (blast.y - 190.0 - row["explosion_position"][1].as_f64().unwrap()).abs() < 1e-8,
+                "Game.createExplosion places the explosion ten pixels above DiggerBomb's callback"
             );
         }
     }

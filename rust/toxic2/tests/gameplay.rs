@@ -129,6 +129,190 @@ fn original_fuse_destroys_soft_ground_but_not_metal() {
 }
 
 #[test]
+fn resting_bombs_fall_into_craters_created_by_other_bombs() {
+    let (a, mut g) = arena(&[], true);
+    g.player.x = 300.0;
+    g.player.y = 288.0;
+    g.step(
+        Input {
+            duck: true,
+            bomb: true,
+            ..Input::default()
+        },
+        &a,
+    );
+    g.player.x = 650.0;
+    let initial_y = g.bombs[0].body.y;
+    g.terrain.blast(&a, g.bombs[0].body.x, initial_y);
+    for _ in 0..15 {
+        g.step(Input::default(), &a);
+    }
+    assert_eq!(g.bombs.len(), 1);
+    assert!(
+        g.bombs[0].body.y > initial_y + 12.0,
+        "Surviving bomb must fall into the crater"
+    );
+    assert!(g.bombs[0].body.vy > 0.0);
+}
+
+#[test]
+fn airborne_platform_bomb_deploys_under_players_feet_without_inheriting_horizontal_speed() {
+    for facing in [-1, 1] {
+        let (a, mut g) = arena(&[], false);
+        g.player.x = 320.0;
+        g.player.y = 160.0;
+        g.player.grounded = false;
+        g.player.vy = -4.0;
+        g.player.vx = 8.0 * f64::from(facing);
+        g.player.facing = facing;
+        g.player.bomb_type = 2;
+        g.step(
+            Input {
+                bomb: true,
+                ..Input::default()
+            },
+            &a,
+        );
+        let b = &g.bombs[0];
+        assert_eq!(b.body.x, g.player.x + f64::from(facing) * 3.0);
+        assert_eq!(b.body.y, g.player.y + 11.0);
+        assert_eq!(b.body.vx, 0.0);
+        assert_eq!(b.body.boundaries.left, -15.0);
+        for _ in 0..4 {
+            g.step(Input::default(), &a);
+        }
+        let b = &g.bombs[0];
+        assert!(g.terrain.collision(b.body.x, b.body.y));
+        assert!(b.body.y > g.player.y);
+    }
+}
+
+#[test]
+fn downward_laser_stops_on_spider_pixels_and_reaches_floor_after_spider_is_removed() {
+    let (mut a, mut g) = arena(&[(10, 2, 219), (10, 6, 241)], false);
+    a.metadata
+        .images
+        .insert("spider".into(), [0.0, 0.0, 32.0, 32.0, -16.0, -32.0]);
+    g.step(Input::default(), &a);
+    let spider_y = g.entities.iter().find(|e| e.id == 241).unwrap().y;
+    let stopped = g.beams[0].3;
+    assert!(stopped <= spider_y && stopped >= spider_y - 33.0);
+    g.entities.iter_mut().find(|e| e.id == 241).unwrap().alive = false;
+    g.step(Input::default(), &a);
+    assert!(g.beams[0].3 > stopped + 50.0);
+}
+
+#[test]
+fn laser_obstruction_uses_opaque_pixels_not_enemy_bounds() {
+    let (mut a, mut g) = arena(&[(10, 2, 219), (10, 6, 241)], false);
+    a.metadata
+        .images
+        .insert("spider".into(), [0.0, 0.0, 32.0, 32.0, -16.0, -32.0]);
+    for y in 0..32 {
+        for x in 14..20 {
+            a.atlas.get_pixel_mut(x, y).0[3] = 0;
+        }
+    }
+    g.step(Input::default(), &a);
+    assert!(
+        g.beams[0].3 >= 287.0,
+        "Beam should pass through transparent sprite pixels"
+    );
+}
+
+#[test]
+fn ordinary_laser_stops_on_a_bomb_without_acting_like_a_bomb_zapper() {
+    let (mut a, mut g) = arena(&[(10, 2, 219)], false);
+    a.metadata
+        .images
+        .insert("basic_bomb".into(), [0.0, 0.0, 16.0, 16.0, -8.0, -8.0]);
+    g.player.x = 336.0;
+    g.player.y = 288.0;
+    g.step(
+        Input {
+            duck: true,
+            bomb: true,
+            ..Input::default()
+        },
+        &a,
+    );
+    g.player.x = 650.0;
+    for _ in 0..10 {
+        g.step(Input::default(), &a);
+    }
+    assert_eq!(g.bombs.len(), 1);
+    assert!(g.beams[0].3 < g.bombs[0].body.y);
+    assert!(g.blasts.is_empty());
+}
+
+#[test]
+fn tutorial_gates_follow_original_terminal_hacking_and_sequential_opening() {
+    let reference: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/bomb-laser-actionscript.json")).unwrap();
+    for sequence in reference["terminal"].as_array().unwrap() {
+        let (a, mut g) = arena(&[(4, 8, 274), (10, 7, 275), (10, 8, 275)], false);
+        g.player.x = 600.0;
+        g.player.y = 288.0;
+        g.player.invulnerable = u32::MAX;
+        for expected in sequence.as_array().unwrap() {
+            match expected["operation"].as_str().unwrap() {
+                "doCollect" => g.player.x = 144.0,
+                "endCollect" => g.player.x = 600.0,
+                "hack" => g.blasts.push(toxic2::game::Blast {
+                    x: 144.0,
+                    y: 272.0,
+                    kind: 1,
+                    age: 4,
+                }),
+                _ => unreachable!(),
+            }
+            g.step(Input::default(), &a);
+            assert_eq!(
+                g.entities
+                    .iter()
+                    .filter(|e| e.id == 275 && e.animation_started.is_some())
+                    .count(),
+                expected["opened"].as_u64().unwrap() as usize,
+                "Terminal operation {expected}",
+            );
+        }
+        let first = g
+            .entities
+            .iter()
+            .filter(|e| e.id == 275)
+            .filter_map(|e| e.animation_started)
+            .min();
+        if let Some(first) = first {
+            while g.frame < first + 11 {
+                g.step(Input::default(), &a);
+            }
+            let gates: Vec<_> = g.entities.iter().filter(|e| e.id == 275).collect();
+            assert!(gates.iter().all(|e| e.alive));
+            assert_eq!(gates[0].animation_started, Some(first + 11));
+            assert_eq!(gates[1].animation_started, Some(first));
+            assert!(
+                gates
+                    .iter()
+                    .all(|e| !g.terrain.collision(e.x + 16.0, e.y + 16.0))
+            );
+        }
+    }
+}
+
+#[test]
+fn bomb_emitter_collection_starts_immediately_and_records_its_animation_clock() {
+    let (a, mut g) = arena(&[(4, 8, 244)], false);
+    g.player.x = 144.0;
+    g.player.y = 245.0;
+    g.player.grounded = false;
+    g.player.vy = 0.0;
+    g.step(Input::default(), &a);
+    let station = g.entities.iter().find(|e| e.id == 244).unwrap();
+    assert_eq!(station.animation_started, Some(g.frame));
+    assert_eq!(g.player.bomb_type, 2);
+}
+
+#[test]
 fn damage_has_sixty_frame_invulnerability_and_acid_is_lethal() {
     let (a, mut g) = arena(&[(4, 8, 190)], false);
     g.player.x = 140.0;
@@ -249,17 +433,26 @@ fn both_bosses_unlock_off_screen_on_the_lethal_tick_without_being_rendered() {
         assert!(!g.entities.iter().find(|e| e.id == boss.id).unwrap().alive);
         assert_eq!(g.status, Status::Playing);
         assert!(
-            g.entities.iter().filter(|e| e.id == 261).all(|e| !e.alive),
-            "Arena doors must resolve on the killing tick, not on a later visibility/update tick"
+            g.entities
+                .iter()
+                .filter(|e| e.id == 261)
+                .all(|e| e.alive && e.health == 2 && e.animation_started == Some(g.frame)),
+            "Arena doors must unlock immediately and retain their opening animation"
         );
         assert!(
             doors
                 .iter()
                 .all(|d| !g.terrain.collision(d.x + 16.0, d.y + 16.0))
         );
-        for _ in 0..10 {
+        for _ in 0..15 {
             g.step(Input::default(), &a);
         }
+        assert!(
+            g.entities
+                .iter()
+                .filter(|e| e.id == 261)
+                .all(|e| e.health == 3)
+        );
         g.player.x = exit.x + 16.0;
         g.player.y = exit.y + 26.0;
         g.player.vx = 0.0;

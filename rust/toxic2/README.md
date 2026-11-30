@@ -10,6 +10,7 @@ opposite direction to wall-jump (no Jump key required). When both horizontal
 directions are held, the last pressed direction wins, as in the original.
 Space throws a bomb; crouch+Space places one or remotely detonates runners.
 P/Escape pauses, R restarts, M mutes and F11 toggles fullscreen.
+The original upper-right pause button also works with the mouse.
 
 ## Executable source references
 
@@ -128,6 +129,109 @@ use normal collision/update/render paths to exercise normal/left/right/up/down,
 alongside the original robot. It asserts the selected directions at exit.
 Conveyor/laser smoke scenes only position the player/camera near the real level-3
 objects; ordinary simulation drives the captures.
+
+## Original nested world animation and HUD
+
+The spider uses all four original 31-frame leg timelines (2202/2203), including
+their rotated/mirrored placements inside 2204 and the root 2205 registration.
+It is no longer a static body with an invented hanging line. The exported
+`spider_visual` image is shared with the laser's opaque-pixel collision mask.
+
+Metal gates use the actual opening/closing children 1296/1295, not a looping
+parent selector or a disappearing rectangle. Both clips last 15 frames; their
+original callbacks occur at frames 11/12 respectively. Bomb stations play
+their original 34-frame emitter collection animation independently of the
+35-frame collectible animation. The collectible disappears and rises back
+out of the emitter exactly as drawn in the source timeline. Animation ages
+come from simulation transition timestamps, so pause freezes them.
+
+The bottom HUD restores the original health mask, all four bomb panels,
+infinite-basic symbol, ammo digits, power-cell panel and right-aligned embedded
+font digits at their recovered stage coordinates. The cell count includes
+previously saved cells without counting this run's cells twice. Both boss
+health masks use the original per-hit percentages, and the original upper-right
+pause button has its original hover state. No native replacement text or
+rectangles are used for these HUD elements.
+
+Re-export these resources and regenerate the independent source oracle:
+
+```powershell
+.\tools\export-toxic-visuals.ps1 -JavaExe <java.exe> -FfdecJar <ffdec.jar>
+node tools\reference-toxic-visuals.mjs
+```
+
+`export-toxic-visuals.ps1` snapshots the stopped parent selectors and running
+nested display lists before FFDec rasterization; `pack-toxic-visuals.ps1` appends
+the results in the existing atlas's unused rows without repacking previous art.
+`visuals.json` records original symbol/frame IDs, HUD placements, numeric
+advances and the SWF SHA-256. The independent Node oracle reads the original
+SWF directly and executes recovered HealthPanel/BombCollect methods; tests
+check registration, moving arm pixels, gate/collection frame boundaries,
+health masks, ammo digits, proportional numeric alignment and saved counts.
+Atlas composition copies unassociated RGBA bytes without GDI+ premultiplication,
+so regenerating these assets is lossless and deterministic for existing art.
+The intermediate `tools\toxic-visual-work` directory is ignored and can be
+removed after export.
+
+Additional bounded capture scenes:
+
+```powershell
+.\rust\target\release\toxic2.exe --level 6 --smoke-scene spider --smoke-test 8 --screenshot rust\toxic2\captures\spider-8.png
+.\rust\target\release\toxic2.exe --level 6 --smoke-scene spider --smoke-test 24 --screenshot rust\toxic2\captures\spider-24.png
+.\rust\target\release\toxic2.exe --level 4 --smoke-scene station --smoke-test 8 --screenshot rust\toxic2\captures\station-8.png
+.\rust\target\release\toxic2.exe --level 4 --smoke-scene station --smoke-test 24 --screenshot rust\toxic2\captures\station-24.png
+.\rust\target\release\toxic2.exe --level 1 --smoke-scene gates --smoke-test 20 --screenshot rust\toxic2\captures\gates-20.png
+.\rust\target\release\toxic2.exe --level 10 --smoke-scene boss-hud --smoke-test 8 --screenshot rust\toxic2\captures\boss-hud-8.png
+```
+
+Spider capture focuses its camera on the actual spider; station/boss scenes
+only reposition the player. Station capture moves away after pickup so the
+player does not obscure the emitter. The gate scene creates a blast at the first
+terminal, then moves the player away on frame 3 to exercise its normal
+hack/read/endCollect gate sequence.
+
+## Acid, collapsing platforms, and construction grids
+
+The original bottom acid is a separate foreground layer, not terrain stretched
+to the window. Its surface, fill, wall gradient, bubbles and smoke now follow
+the recovered `Acid.init`/`Game.doScroll` placement, including the 384px-tall
+level 8 inside the fixed 400px viewport. Pouring tiles preserve their nested
+6-frame flows, 20-frame splashes, surfaces and bubbles. A separate environment
+atlas keeps the main atlas unchanged. Bubble/smoke start phases are deterministic
+instead of Flash's random phases.
+
+Secret level 2.1's platforms start collapsing on foot contact, select the
+original 29-frame animation, and replace collision with `coll_0` through
+`coll_7` at the original frame actions. They stay gone until the level reloads.
+
+Level 15's construction grid no longer fills automatically every 90 ticks.
+Explosions stamp only the grid-covered portion of the original bitmap mask,
+then play all 14 original `ground_grow` bitmap stages into solid terrain.
+Basic explosions queue growth at frame 13; the other explosion types use frame
+15. Growth continues after the explosion clip finishes. Digger explosion
+positions also include `Game.createExplosion`'s original ten-pixel Y offset.
+Constructed terrain supports the player and resets on restart.
+
+The level-select texture cache uses a bounded 256-entry LRU instead of clearing
+all textures after 32 entries, retaining the map's working set between frames.
+
+```powershell
+.\tools\export-toxic-visuals.ps1 -EnvironmentOnly -JavaExe <java.exe> -FfdecJar <ffdec.jar>
+node tools\reference-toxic-environment.mjs --check
+node tools\reference-toxic-genesis.mjs --check
+.\rust\target\release\toxic2.exe --level 8 --smoke-test 2 --screenshot rust\toxic2\captures\acid-bottom.png
+.\rust\target\release\toxic2.exe --level 9 --smoke-scene sludge --smoke-test 8 --screenshot rust\toxic2\captures\sludge-8.png
+.\rust\target\release\toxic2.exe --level 2 --secret --smoke-scene collapse --smoke-test 30 --screenshot rust\toxic2\captures\collapse-30.png
+.\rust\target\release\toxic2.exe --level 15 --smoke-scene genesis --smoke-test 30 --screenshot rust\toxic2\captures\genesis-30.png
+```
+
+The environment oracle executes original camera/acid methods and collapse
+frame actions, and reads original nested tile transforms. The genesis oracle
+executes original explosion callbacks and bitmap-copy calls. Native regressions
+compare all growth frames and grid clipping against the original bitmap pixels,
+test the actual secret-map masks and permanent removal/reload, and verify
+generated paths support the player. These are bounded source references, not
+a Flash VM or a complete level-15 playthrough.
 
 ## Remaining parity limits
 

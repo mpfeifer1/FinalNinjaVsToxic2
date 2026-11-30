@@ -92,6 +92,7 @@ pub struct Entity {
     pub path_dir: i32,
     pub cell: usize,
     pub falling: bool,
+    pub animation_started: Option<u32>,
     pub zapper: Option<crate::zapper::Zapper>,
 }
 
@@ -197,6 +198,29 @@ impl Terrain {
         self.revision += 1;
     }
 
+    fn collapse_mask(&mut self, assets: &Assets, stage: u8, x: i32, y: i32) {
+        let Some(mask) = assets.sprite(&format!("coll_{stage}"), "", 0) else {
+            self.rectangle(x, y, 32, 32, false);
+            if stage < 7 {
+                self.rectangle(x, y, 32, 8, true);
+            }
+            return;
+        };
+        for dy in 0..32 {
+            for dx in 0..32 {
+                if let Some(i) = self.index(x + dx, y + dy) {
+                    let pixel = assets.pixel(mask, dx as usize, dy as usize);
+                    self.solid[i..i + 4].copy_from_slice(if pixel == [0, 255, 0, 255] {
+                        &[0; 4]
+                    } else {
+                        &pixel
+                    });
+                }
+            }
+        }
+        self.revision += 1;
+    }
+
     pub fn cut(&mut self, x: f64, y: f64, radius: f64) {
         for dy in (y - radius) as i32..=(y + radius) as i32 {
             for dx in (x - radius) as i32..=(x + radius) as i32 {
@@ -286,6 +310,9 @@ pub struct Game {
     pub arena_active: bool,
     secret_camera_inset: u32,
     secret_camera_revealing: bool,
+    first_info_collected: bool,
+    first_info_read: bool,
+    ground_growth: Vec<(f64, f64, u32)>,
 }
 
 fn enemy(id: i32) -> bool {
@@ -358,7 +385,7 @@ impl Game {
                 terrain.rectangle(x, y, 32, 32, true);
             }
             if id == 262 {
-                terrain.rectangle(x, y, 32, 8, true);
+                terrain.collapse_mask(assets, 0, x, y);
             }
             if id == 275 {
                 terrain.rectangle(x, y, 32, 32, true);
@@ -398,7 +425,9 @@ impl Game {
                 vx: 0.0,
                 vy: 0.0,
                 timer: 0,
-                health: if id == 260 {
+                health: if id == 261 {
+                    3
+                } else if id == 260 {
                     9
                 } else if id == 267 {
                     5
@@ -412,6 +441,7 @@ impl Game {
                 path_dir: 1,
                 cell: i,
                 falling: false,
+                animation_started: None,
                 zapper: (id == 228).then(crate::zapper::Zapper::default),
             });
         }
@@ -444,6 +474,7 @@ impl Game {
                 path_dir: 1,
                 cell: i,
                 falling: false,
+                animation_started: None,
                 zapper: None,
             });
         }
@@ -475,6 +506,7 @@ impl Game {
             entities,
             bombs: vec![],
             blasts: vec![],
+            ground_growth: vec![],
             shots: vec![],
             beams: vec![],
             frame: 0,
@@ -493,6 +525,8 @@ impl Game {
             arena_active: false,
             secret_camera_inset: if number == 6 && !secret { 192 } else { 0 },
             secret_camera_revealing: false,
+            first_info_collected: false,
+            first_info_read: false,
         })
     }
 
@@ -540,9 +574,11 @@ impl Game {
         self.update_entities(assets);
         self.update_zappers(assets);
         self.update_shots();
+        self.update_ground_growth(assets);
         self.update_blasts(assets);
         self.resolve_boss_defeat();
-        self.pickups();
+        self.pickups(assets);
+        self.update_first_doors(assets);
         if self.secret_camera_revealing {
             if self.secret_camera_inset > 0 {
                 self.secret_camera_inset = self.secret_camera_inset.saturating_sub(4);
@@ -693,40 +729,48 @@ impl Game {
         } else {
             PlayerState::Stand
         };
-        let x = p.x + f64::from(p.facing) * 17.0;
-        let y = p.y - if p.duck { 10.0 } else { 24.0 };
-        let mut body = BasicBomb::new(
+        let direction = if p.facing < 0 {
+            Direction::Left
+        } else {
+            Direction::Right
+        };
+        let [dx, dy] = crate::bomb::player_bomb_offset(kind == 2, state, direction);
+        let x = p.x + dx;
+        let y = p.y + dy;
+        let boundaries = match kind {
+            2 => Boundaries {
+                left: -15.0,
+                right: 16.0,
+                top: -7.0,
+                bottom: 8.0,
+            },
+            3 => Boundaries {
+                left: -8.5,
+                right: 8.5,
+                top: -8.5,
+                bottom: 8.5,
+            },
+            _ => Boundaries {
+                left: -8.0,
+                right: 8.0,
+                top: -8.0,
+                bottom: 8.0,
+            },
+        };
+        let mut body = BasicBomb::new(x, y, 0.0, 0.0, boundaries, &self.terrain);
+        let launch = PlayerLaunch {
             x,
             y,
-            0.0,
-            0.0,
-            Boundaries {
-                left: if kind == 3 { -8.5 } else { -7.0 },
-                right: if kind == 3 { 8.5 } else { 7.0 },
-                top: if kind == 3 { -8.5 } else { -8.0 },
-                bottom: if kind == 3 { 8.5 } else { 8.0 },
-            },
-            &self.terrain,
-        );
-        body.launch_from_player(
-            PlayerLaunch {
-                x,
-                y,
-                direction: if p.facing < 0 {
-                    Direction::Left
-                } else {
-                    Direction::Right
-                },
-                state,
-                vx: p.vx,
-                vy: p.vy,
-                vertical: self.terrain.collision(x, y),
-            },
-            &self.terrain,
-        );
+            direction,
+            state,
+            vx: p.vx,
+            vy: p.vy,
+            vertical: self.terrain.collision(x, y),
+        };
         if kind == 2 {
-            body.vx = f64::from(p.facing) * if p.grounded { 1.0 } else { 2.0 };
-            body.vy = if p.grounded { -1.0 } else { p.vy + 1.0 };
+            body.launch_platform_from_player(launch);
+        } else {
+            body.launch_from_player(launch, &self.terrain);
         }
         if kind == 4 {
             body.vx = f64::from(p.facing) * 2.0;
@@ -764,7 +808,7 @@ impl Game {
                     b.body.y += b.dig_dir.1 * 50.0;
                     blasts.push(Blast {
                         x: b.body.x,
-                        y: b.body.y,
+                        y: b.body.y - 10.0,
                         kind: 3,
                         age: 0,
                     });
@@ -796,7 +840,7 @@ impl Game {
                     b.age = 0;
                     blasts.push(Blast {
                         x: b.body.x,
-                        y: b.body.y,
+                        y: b.body.y - 10.0,
                         kind: 3,
                         age: 0,
                     });
@@ -816,7 +860,10 @@ impl Game {
                     b.body.vx = 0.0;
                     b.body.vy = 0.0;
                 }
+            } else if b.kind == 2 {
+                b.body.step_platform(&self.terrain);
             } else {
+                b.body.resume_fall(&self.terrain);
                 b.body.step(&self.terrain);
             }
             let fuse = if b.kind == 2 { 153 } else { 101 };
@@ -924,11 +971,70 @@ impl Game {
         }
     }
 
+    fn stamp_genesis(&mut self, assets: &Assets, name: &str, x: f64, y: f64) {
+        let Some(rect) = assets.sprite(name, "", 0) else {
+            return;
+        };
+        let mut changed = false;
+        for sy in 0..(rect[3] as usize).min(80) {
+            for sx in 0..(rect[2] as usize).min(80) {
+                let px = (x - 41.0) as i32 + sx as i32;
+                let py = (y - 41.0) as i32 + sy as i32;
+                let Some(i) = self.terrain.index(px, py) else {
+                    continue;
+                };
+                let cell = py as usize / 32 * self.level.cols + px as usize / 32;
+                if self.level.background[cell] != 240 {
+                    continue;
+                }
+                let source = assets.pixel(rect, sx, sy);
+                let sa = u32::from(source[3]);
+                if sa == 0 {
+                    continue;
+                }
+                let target = &mut self.terrain.solid[i..i + 4];
+                let da = u32::from(target[3]);
+                let alpha = sa * 255 + da * (255 - sa);
+                for channel in 0..3 {
+                    target[channel] = ((u32::from(source[channel]) * sa * 255
+                        + u32::from(target[channel]) * da * (255 - sa)
+                        + alpha / 2)
+                        / alpha) as u8;
+                }
+                target[3] = ((alpha + 127) / 255) as u8;
+                changed = true;
+            }
+        }
+        if changed {
+            self.terrain.revision += 1;
+        }
+    }
+
+    fn update_ground_growth(&mut self, assets: &Assets) {
+        let mut growth = std::mem::take(&mut self.ground_growth);
+        for (x, y, frame) in &mut growth {
+            *frame += 1;
+            self.stamp_genesis(assets, &format!("ground_grow_{frame}"), *x, *y);
+        }
+        growth.retain(|(_, _, frame)| *frame < 14);
+        self.ground_growth = growth;
+    }
+
     fn update_blasts(&mut self, assets: &Assets) {
         let mut next = vec![];
         let mut hurt_player = false;
+        let genesis = self.level.background.contains(&240);
+        let mut genesis_stamps = vec![];
         for blast in &mut self.blasts {
             blast.age += 1;
+            if genesis {
+                if blast.age == 5 {
+                    genesis_stamps.push((blast.x, blast.y));
+                }
+                if blast.age == if blast.kind == 1 { 13 } else { 15 } {
+                    self.ground_growth.push((blast.x, blast.y, 0));
+                }
+            }
             if blast.age == 5 {
                 self.terrain.blast(assets, blast.x, blast.y);
                 self.sounds.push("explode");
@@ -960,6 +1066,14 @@ impl Game {
                         if e.id == 230 {
                             e.timer = 200;
                         }
+                        if e.id == 274 && e.health == 1 {
+                            e.health = 2;
+                            e.animation_started = Some(self.frame);
+                            if self.first_info_collected {
+                                self.first_info_read = true;
+                                self.first_info_collected = false;
+                            }
+                        }
                         if enemy(e.id) && e.hurt == 0 && e.id != 228 {
                             e.health -= 1;
                             e.hurt = if matches!(e.id, 260 | 267) { 120 } else { 1 };
@@ -985,6 +1099,9 @@ impl Game {
         if hurt_player {
             self.damage();
         }
+        for (x, y) in genesis_stamps {
+            self.stamp_genesis(assets, "transparent_hole", x, y);
+        }
         self.blasts.retain(|b| b.age < 24);
         self.blasts.extend(next);
     }
@@ -1004,7 +1121,8 @@ impl Game {
             for door in self.entities.iter_mut().filter(|e| e.id == 261 && e.alive) {
                 self.terrain
                     .rectangle(door.x as i32, door.y as i32, 32, 32, true);
-                door.health = 2;
+                door.health = 4;
+                door.animation_started = Some(self.frame);
             }
         }
         let mut hurt = false;
@@ -1025,6 +1143,13 @@ impl Game {
             }
             if matches!(e.id, 211..=222 | 238 | 239) {
                 follow_path(e);
+            }
+            if e.id == 261
+                && matches!(e.health, 2 | 4)
+                && e.animation_started
+                    .is_some_and(|start| self.frame.saturating_sub(start) >= 15)
+            {
+                e.health = if e.health == 2 { 3 } else { 1 };
             }
             if matches!(e.id, 249 | 250) && e.timer.is_multiple_of(90) {
                 self.shots.push(Shot {
@@ -1264,61 +1389,23 @@ impl Game {
                         }
                     }
                 }
-                275 => {
-                    let open = self.frame > 10 && self.blasts.iter().any(|b| b.age > 4);
-                    if open {
-                        self.terrain
-                            .rectangle(e.x as i32, e.y as i32, 32, 32, false);
-                        e.alive = false;
-                    }
-                }
                 262 => {
-                    if (px - e.x - 16.0).abs() < 26.0
-                        && (self.player.y - e.y).abs() < 8.0
-                        && e.health == 1
-                    {
+                    if (px - e.x - 16.0).abs() < 28.0 && self.player.y == e.y && e.health == 1 {
                         e.health = 2;
-                        e.timer = 0;
+                        e.animation_started = Some(self.frame);
                     }
-                    if e.health == 2 && e.timer == 45 {
-                        self.terrain.rectangle(e.x as i32, e.y as i32, 32, 8, false);
-                        e.alive = false;
-                    }
-                }
-                211..=222 => {
-                    let start = [180.0_f64, 270.0, 0.0, 90.0][((e.id - 211) % 4) as usize];
-                    let deg = if e.id <= 214 {
-                        start + f64::from(self.frame % 360)
-                    } else if e.id <= 218 {
-                        -start - f64::from(self.frame % 360)
-                    } else {
-                        start
-                    };
-                    let a = (deg - 90.0).to_radians();
-                    let (dx, dy) = (a.cos(), a.sin());
-                    let mut distance = 1.0;
-                    while distance < 600.0 {
-                        let (x, y) = (e.x + dx * distance, e.y + dy * distance);
-                        if self.terrain.collision(x, y)
-                            || x < 0.0
-                            || y < 0.0
-                            || x >= self.terrain.width as f64
-                            || y >= self.terrain.height as f64
-                        {
-                            break;
+                    if let Some(start) = e.animation_started {
+                        let stage =
+                            crate::environment::collapse_stage(self.frame.saturating_sub(start));
+                        if e.health != i32::from(stage) + 2 {
+                            self.terrain
+                                .collapse_mask(assets, stage, e.x as i32, e.y as i32);
+                            e.health = i32::from(stage) + 2;
                         }
-                        if let Some(b) = self
-                            .bombs
-                            .iter_mut()
-                            .find(|b| (b.body.x - x).hypot(b.body.y - y) < 8.0)
-                        {
-                            b.age = 10000;
-                            break;
+                        if stage == 7 {
+                            e.alive = false;
                         }
-                        distance += 2.0;
                     }
-                    self.beams
-                        .push((e.x, e.y, e.x + dx * distance, e.y + dy * distance));
                 }
                 _ => {}
             }
@@ -1366,26 +1453,58 @@ impl Game {
                 };
             }
         }
+        self.entities.extend(spawns);
+        self.update_lasers(assets);
         for &(x1, y1, x2, y2) in &self.beams {
             if segment_distance(px, py, x1, y1, x2, y2) < 17.0 {
                 hurt = true;
             }
         }
-        self.entities.extend(spawns);
         if hurt {
             self.damage();
         }
         if lethal {
             self.player.health = 0;
         }
-        if self.frame.is_multiple_of(90) {
-            for i in 0..self.level.background.len() {
-                if self.level.background[i] == 240 {
-                    let x = (i % self.level.cols * 32) as i32;
-                    let y = (i / self.level.cols * 32) as i32;
-                    self.terrain.paint(assets, "tile_240", x, y, false);
-                }
-            }
+    }
+
+    fn update_lasers(&mut self, assets: &Assets) {
+        if !self
+            .entities
+            .iter()
+            .any(|e| e.alive && (211..=222).contains(&e.id))
+        {
+            return;
+        }
+        let robots: Vec<_> = self
+            .entities
+            .iter()
+            .filter(|e| e.alive && enemy(e.id))
+            .map(|e| (e.x, e.y, robot_shapes(e, self.frame, assets)))
+            .collect();
+        let bombs: Vec<_> = self
+            .bombs
+            .iter()
+            .map(|b| (b.body.x, b.body.y, bomb_shapes(b, assets)))
+            .collect();
+        for e in self
+            .entities
+            .iter()
+            .filter(|e| e.alive && (211..=222).contains(&e.id))
+        {
+            let degrees = crate::presentation::laser_rotation(e.id, self.frame) as i32;
+            let [x, y] = crate::laser::endpoint(
+                [e.x, e.y],
+                degrees,
+                [self.terrain.width as f64, self.terrain.height as f64],
+                |x, y| {
+                    self.terrain.collision(x, y)
+                        || robots.iter().chain(&bombs).any(|(bx, by, shapes)| {
+                            shapes.iter().any(|s| opaque_at(assets, s, x - bx, y - by))
+                        })
+                },
+            );
+            self.beams.push((e.x, e.y, x, y));
         }
     }
 
@@ -1418,7 +1537,7 @@ impl Game {
         }
     }
 
-    fn pickups(&mut self) {
+    fn pickups(&mut self, assets: &Assets) {
         let boss_alive = self
             .entities
             .iter()
@@ -1432,8 +1551,15 @@ impl Game {
             } else {
                 e.y + 16.0
             };
-            if (self.player.x - e.x - 16.0).abs() > 30.0 || (self.player.y - 20.0 - y).abs() > 40.0
-            {
+            let near = (self.player.x - e.x - 16.0).abs() <= 30.0
+                && (self.player.y - 20.0 - y).abs() <= 40.0;
+            if e.id == 274 && !near && self.first_info_collected {
+                if e.health > 1 {
+                    self.first_info_read = true;
+                }
+                self.first_info_collected = false;
+            }
+            if !near {
                 continue;
             }
             match e.id {
@@ -1472,14 +1598,26 @@ impl Game {
                     self.sounds.push("complete");
                 }
                 244..=246 | 273 => {
-                    if e.timer > 30 {
+                    let name = match e.id {
+                        244 => "collect_platform",
+                        245 => "collect_digger",
+                        246 => "collect_walker",
+                        _ => "collect_basic",
+                    };
+                    if e.animation_started.is_none_or(|start| {
+                        self.frame.saturating_sub(start) >= assets.frame_count(name, "collect")
+                    }) {
                         self.player.bomb_type = if e.id == 273 { 1 } else { (e.id - 242) as u8 };
                         self.player.ammo = 5;
                         e.timer = 0;
+                        e.animation_started = Some(self.frame);
                         self.sounds.push("collect");
                     }
                 }
                 229 | 274 => {
+                    if e.id == 274 {
+                        self.first_info_collected = true;
+                    }
                     if let Some(text) = self.level.texts.iter().find(|t| {
                         t.row as usize == e.cell / self.level.cols
                             && t.col as usize == e.cell % self.level.cols
@@ -1491,12 +1629,51 @@ impl Game {
                         if self.message != message || self.message_time == 0 {
                             self.message_age = 0;
                         }
+
                         self.message = message;
                         self.message_time = 90;
                     }
                 }
                 _ => {}
             }
+        }
+    }
+
+    fn update_first_doors(&mut self, assets: &Assets) {
+        if !self.first_info_read {
+            return;
+        }
+        let duration = assets.frame_count("first_door", "open");
+        for gate in self
+            .entities
+            .iter_mut()
+            .filter(|e| e.id == 275 && e.health == 2)
+        {
+            if gate
+                .animation_started
+                .is_some_and(|start| self.frame.saturating_sub(start) >= duration)
+            {
+                gate.health = 3;
+            }
+        }
+        if self.entities.iter().any(|e| {
+            e.id == 275
+                && e.health >= 2
+                && e.animation_started
+                    .is_some_and(|start| self.frame.saturating_sub(start) < 11)
+        }) {
+            return;
+        }
+        if let Some(gate) = self
+            .entities
+            .iter_mut()
+            .rev()
+            .find(|e| e.alive && e.id == 275 && e.health == 1)
+        {
+            gate.health = 2;
+            gate.animation_started = Some(self.frame);
+            self.terrain
+                .rectangle(gate.x as i32, gate.y as i32, 32, 32, false);
         }
     }
 
@@ -1508,10 +1685,15 @@ impl Game {
         {
             return;
         }
-        for door in self.entities.iter_mut().filter(|e| e.id == 261 && e.alive) {
+        for door in self
+            .entities
+            .iter_mut()
+            .filter(|e| e.id == 261 && e.alive && matches!(e.health, 1 | 4))
+        {
             self.terrain
                 .rectangle(door.x as i32, door.y as i32, 32, 32, false);
-            door.alive = false;
+            door.health = 2;
+            door.animation_started = Some(self.frame);
         }
     }
 
@@ -1598,6 +1780,77 @@ pub fn step_basic_robot(e: &mut Entity, t: &Terrain) {
     };
     e.x += dx;
     adjust_floor(t, e.x, &mut e.y, e.vy, 16);
+}
+
+fn robot_shapes(
+    entity: &Entity,
+    frame: u32,
+    assets: &Assets,
+) -> Vec<crate::assets::SpriteGeometry> {
+    if entity.id == 241
+        && let Some(shape) = assets.sprite_geometry(
+            "spider_visual",
+            "default",
+            crate::presentation::spider_visual_frame(entity.timer),
+            false,
+        )
+    {
+        return vec![shape];
+    }
+    let name = match entity.id {
+        207 | 208 => "basic_robot",
+        224 | 225 => "wheelie_robot",
+        226 | 227 => "bomber_robot",
+        237 => "stinger_robot",
+        238 => "mine",
+        239 => "flyer_robot",
+        241 => "spider",
+        242 => "hive",
+        243 => "fish",
+        247 | 248 => "cannon",
+        249 | 250 => "moving_cannon",
+        251 | 252 => "tall_cannon",
+        253 | 254 => "wheel_robot",
+        259 => "shooter_robot",
+        260 => "boss1",
+        266 => "digger_robot",
+        267 => "boss2",
+        900 => "bot",
+        901 => "drip",
+        _ => return vec![],
+    };
+    let state = match entity.id {
+        238 if entity.health > 1 => "active",
+        247 | 248 | 251 | 252 => "left",
+        249 | 250 => "walk_left",
+        260 if entity.health > 6 => "stage_1",
+        260 if entity.health > 3 => "stage_2",
+        260 => "stage_3",
+        267 => match entity.timer % 375 {
+            150..=224 => "laser",
+            225..=374 => "fire",
+            75..=149 => "pulse",
+            _ => "wait",
+        },
+        _ => "walk_right",
+    };
+    assets
+        .sprite_geometry(
+            name,
+            state,
+            if entity.id == 266 {
+                entity.timer.saturating_sub(1)
+            } else {
+                frame
+            },
+            if matches!(entity.id, 247..=252) {
+                entity.dir > 0
+            } else {
+                entity.dir < 0 && matches!(entity.id, 207 | 208 | 224..=227 | 253 | 254 | 900)
+            },
+        )
+        .into_iter()
+        .collect()
 }
 
 fn bomb_shapes(bomb: &Bomb, assets: &Assets) -> Vec<crate::assets::SpriteGeometry> {
@@ -1851,7 +2104,7 @@ pub fn progression_self_test(assets: &Assets) -> Result<(), String> {
                 .find(|e| e.cell == station.cell && e.id == station.id)
                 .unwrap()
                 .timer = 31;
-            g.pickups();
+            g.pickups(assets);
             if g.player.bomb_type != expected || g.player.ammo != 5 {
                 return Err(format!(
                     "{label}: station {} cannot refill type {expected}",
@@ -1879,7 +2132,7 @@ pub fn progression_self_test(assets: &Assets) -> Result<(), String> {
                 g.player.x = entrance.x + 16.0;
                 g.player.y = entrance.y + 26.0;
                 g.player.grounded = true;
-                g.pickups();
+                g.pickups(assets);
                 if g.status != Status::Secret || g.next_map() != Some((number, true)) {
                     return Err(format!("{label}: secret entrance does not transition"));
                 }
@@ -1895,7 +2148,7 @@ pub fn progression_self_test(assets: &Assets) -> Result<(), String> {
         g.player.x = exit.x + 16.0;
         g.player.y = exit.y + 26.0;
         g.player.grounded = true;
-        g.pickups();
+        g.pickups(assets);
         if g.entities
             .iter()
             .any(|e| e.alive && matches!(e.id, 260 | 267))
@@ -1979,7 +2232,7 @@ pub fn progression_self_test(assets: &Assets) -> Result<(), String> {
         g.player.x = exit.x + 16.0;
         g.player.y = exit.y + 26.0;
         g.player.grounded = true;
-        g.pickups();
+        g.pickups(assets);
         if g.status != Status::Complete {
             return Err(format!(
                 "main {number}: boss death does not enable completion"

@@ -59,6 +59,25 @@ pub struct PlayerLaunch {
     pub vertical: bool,
 }
 
+pub fn player_bomb_offset(platform: bool, state: PlayerState, direction: Direction) -> [f64; 2] {
+    let left = direction == Direction::Left;
+    if platform {
+        match state {
+            PlayerState::Duck => [if left { -33.0 } else { 32.0 }, -13.0],
+            PlayerState::Jump | PlayerState::Fall => [if left { -3.0 } else { 3.0 }, 10.0],
+            _ => [if left { -29.0 } else { 28.0 }, -18.0],
+        }
+    } else {
+        let [x, y] = match state {
+            PlayerState::Duck => [0.0, -8.0],
+            PlayerState::Walk => [15.0, -18.0],
+            PlayerState::Jump | PlayerState::Fall => [20.0, -29.0],
+            _ => [18.0, -15.0],
+        };
+        [if left { -x } else { x }, y]
+    }
+}
+
 impl BasicBomb {
     pub fn new<W: CollisionWorld>(
         x: f64,
@@ -126,7 +145,69 @@ impl BasicBomb {
         self.adjust_to_floor(world);
     }
 
+    pub fn launch_platform_from_player(&mut self, player: PlayerLaunch) {
+        self.x = player.x;
+        self.y = player.y;
+        let direction = if player.direction == Direction::Left {
+            -1.0
+        } else {
+            1.0
+        };
+        (self.vx, self.vy) = match player.state {
+            PlayerState::Duck => (if player.vertical { 0.0 } else { direction }, -1.0),
+            PlayerState::Stand | PlayerState::Walk => (
+                if player.vertical {
+                    0.0
+                } else {
+                    direction * 2.0
+                },
+                -2.0,
+            ),
+            PlayerState::Jump | PlayerState::Fall => (
+                0.0,
+                if player.vy > 0.0 {
+                    player.vy + 1.0
+                } else {
+                    1.0
+                },
+            ),
+            _ => (0.0, 0.0),
+        };
+        self.update_direction();
+    }
+
+    pub fn resume_fall<W: CollisionWorld>(&mut self, world: &W) {
+        // Unlike the Flash zero-velocity shortcut, recheck destructible support.
+        if self.vx == 0.0
+            && self.vy == 0.0
+            && ![-6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0, 8.0]
+                .iter()
+                .any(|dx| {
+                    world.scenery_collision(self.x + dx, self.y + self.boundaries.bottom + 1.0)
+                })
+        {
+            self.vy = 1.0;
+            self.landed = false;
+        }
+    }
+
     pub fn step<W: CollisionWorld>(&mut self, world: &W) {
+        self.step_platform(world);
+        if self.on_ground(self.x, self.y + self.boundaries.bottom, world)
+            || (self.vx == 0.0 && self.vy == 0.0)
+        {
+            self.previous_conveyor = self.on_conveyor;
+            self.on_conveyor = false;
+            if let Some(speed) = world.conveyor_speed(self) {
+                self.conveyor(speed, world);
+            }
+            if !self.on_conveyor && self.previous_conveyor {
+                self.vx = 0.0;
+            }
+        }
+    }
+
+    pub fn step_platform<W: CollisionWorld>(&mut self, world: &W) {
         if !(self.vx == 0.0 && self.vy == 0.0) {
             self.landed = false;
             self.x += self.check_vertical_walls(self.vx, false, world);
@@ -139,18 +220,6 @@ impl BasicBomb {
                 self.adjust_to_floor(world);
             }
             if self.vx.abs() < 0.01 {
-                self.vx = 0.0;
-            }
-        }
-        if self.on_ground(self.x, self.y + self.boundaries.bottom, world)
-            || (self.vx == 0.0 && self.vy == 0.0)
-        {
-            self.previous_conveyor = self.on_conveyor;
-            self.on_conveyor = false;
-            if let Some(speed) = world.conveyor_speed(self) {
-                self.conveyor(speed, world);
-            }
-            if !self.on_conveyor && self.previous_conveyor {
                 self.vx = 0.0;
             }
         }

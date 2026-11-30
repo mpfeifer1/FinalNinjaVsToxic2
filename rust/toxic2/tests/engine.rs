@@ -120,6 +120,147 @@ fn bombs_match_original_actionscript_across_launches_bounces_and_conveyors() {
 }
 
 #[test]
+fn platform_bomb_launches_match_original_markers_velocities_and_five_tick_freeze() {
+    let reference: Value =
+        serde_json::from_str(include_str!("fixtures/bomb-laser-actionscript.json")).unwrap();
+    struct PlatformWorld<'a>(&'a str);
+    impl CollisionWorld for PlatformWorld<'_> {
+        fn scenery_collision(&self, x: f64, y: f64) -> bool {
+            match self.0 {
+                "floor" => y >= 240.0,
+                "right" => x >= 350.0,
+                _ => false,
+            }
+        }
+        fn conveyor_speed(&self, _: &BasicBomb) -> Option<f64> {
+            panic!("Platform bombs do not follow conveyors");
+        }
+    }
+    for case in reference["platform"].as_array().unwrap() {
+        let state = match case["state"].as_str().unwrap() {
+            "STAND" => PlayerState::Stand,
+            "DUCK" => PlayerState::Duck,
+            "WALK" => PlayerState::Walk,
+            "JUMP" => PlayerState::Jump,
+            "FALL" => PlayerState::Fall,
+            _ => unreachable!(),
+        };
+        let direction = if case["dir"] == "LEFT" {
+            Direction::Left
+        } else {
+            Direction::Right
+        };
+        let offset = toxic2::bomb::player_bomb_offset(true, state, direction);
+        assert_eq!(
+            offset,
+            [
+                case["offset"][0].as_f64().unwrap(),
+                case["offset"][1].as_f64().unwrap()
+            ]
+        );
+        let bounds = &reference["boundaries"];
+        let world = PlatformWorld(case["world"].as_str().unwrap());
+        let mut b = BasicBomb::new(
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            Boundaries {
+                left: number(bounds, "left"),
+                right: number(bounds, "right"),
+                top: number(bounds, "top"),
+                bottom: number(bounds, "bottom"),
+            },
+            &world,
+        );
+        b.launch_platform_from_player(PlayerLaunch {
+            x: 320.0 + offset[0],
+            y: 208.0 + offset[1],
+            direction,
+            state,
+            vx: if direction == Direction::Left {
+                -8.0
+            } else {
+                8.0
+            },
+            vy: if state == PlayerState::Jump {
+                -8.0
+            } else {
+                8.0
+            },
+            vertical: case["vertical"].as_bool().unwrap(),
+        });
+        for (tick, expected) in case["frames"].as_array().unwrap().iter().enumerate() {
+            if tick < 4 {
+                b.step_platform(&world);
+            } else if tick == 4 {
+                b.x = b.x.round();
+                b.y = b.y.round();
+            }
+            close(b.x, number(expected, "x"), "platform x");
+            close(b.y, number(expected, "y"), "platform y");
+            close(b.vx, number(expected, "vx"), "platform vx");
+            close(b.vy, number(expected, "vy"), "platform vy");
+        }
+    }
+    for state in [
+        PlayerState::Stand,
+        PlayerState::Duck,
+        PlayerState::Walk,
+        PlayerState::Jump,
+        PlayerState::Fall,
+    ] {
+        for direction in [Direction::Left, Direction::Right] {
+            let name = format!("{state:?}_{direction:?}").to_lowercase();
+            let expected = &reference["markers"][name]["bomb_start_pos"];
+            let offset = toxic2::bomb::player_bomb_offset(false, state, direction);
+            assert_eq!(
+                offset,
+                [expected[0].as_f64().unwrap(), expected[1].as_f64().unwrap()]
+            );
+        }
+    }
+}
+
+#[test]
+fn laser_endpoints_match_original_scenery_enemy_and_bomb_obstructions() {
+    let reference: Value =
+        serde_json::from_str(include_str!("fixtures/bomb-laser-actionscript.json")).unwrap();
+    for case in reference["laser"].as_array().unwrap() {
+        let endpoint = toxic2::laser::endpoint(
+            [320.0, 160.0],
+            case["degrees"].as_i64().unwrap() as i32,
+            [1200.0, 900.0],
+            |x, y| {
+                case["blocker"] != "none" && (x >= 500.0 || y >= 330.0 || x <= 100.0 || y <= 50.0)
+            },
+        );
+        for (axis, actual) in endpoint.into_iter().enumerate() {
+            close(
+                actual,
+                case["endpoint"][axis].as_f64().unwrap(),
+                &case.to_string(),
+            );
+        }
+    }
+}
+
+#[test]
+fn bomb_and_laser_source_reference_is_current() {
+    let output = std::process::Command::new("node")
+        .args(["reference-bomb-laser.mjs", "--check"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("Node is required for recovered ActionScript comparisons");
+    assert!(
+        output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr),
+    );
+}
+
+#[test]
 fn loads_all_main_and_secret_maps_with_paths_and_information_text() {
     let assets = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")

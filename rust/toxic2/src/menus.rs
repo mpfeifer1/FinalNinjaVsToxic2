@@ -3,7 +3,10 @@
 use crate::assets::Assets;
 use macroquad::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeMap, path::PathBuf};
+use std::{
+    collections::{BTreeMap, VecDeque},
+    path::PathBuf,
+};
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 pub struct AudioSettings {
@@ -283,10 +286,39 @@ pub fn title_motion(age: u32) -> [f32; 4] {
     ]
 }
 
+// Covers the map's button states plus all looping background frames, while
+// bounding GPU residency when long animations (such as help) stream new PNGs.
+const TEXTURE_CACHE_CAPACITY: usize = 256;
+
+struct TextureCache<T> {
+    entries: VecDeque<(String, T)>,
+}
+
+impl<T> TextureCache<T> {
+    fn new() -> Self {
+        Self {
+            entries: VecDeque::new(),
+        }
+    }
+
+    fn get_or_insert_with(&mut self, path: &str, load: impl FnOnce() -> T) -> &T {
+        if let Some(index) = self.entries.iter().position(|(key, _)| key == path) {
+            let entry = self.entries.remove(index).unwrap();
+            self.entries.push_back(entry);
+        } else {
+            if self.entries.len() == TEXTURE_CACHE_CAPACITY {
+                self.entries.pop_front();
+            }
+            self.entries.push_back((path.to_owned(), load()));
+        }
+        &self.entries.back().unwrap().1
+    }
+}
+
 pub struct Menus {
     pub manifest: Manifest,
     root: PathBuf,
-    textures: BTreeMap<String, Texture2D>,
+    textures: TextureCache<Texture2D>,
     pub hovered: Option<String>,
     current: String,
     elapsed: f64,
@@ -306,7 +338,7 @@ impl Menus {
                 }
             },
             root: assets.root.clone(),
-            textures: BTreeMap::new(),
+            textures: TextureCache::new(),
             hovered: None,
             current: String::new(),
             elapsed: 0.0,
@@ -315,12 +347,8 @@ impl Menus {
     }
 
     fn texture(&mut self, path: &str) -> Texture2D {
-        if self.textures.len() > 32 {
-            self.textures.clear();
-        }
         self.textures
-            .entry(path.to_owned())
-            .or_insert_with(|| {
+            .get_or_insert_with(path, || {
                 let bytes = std::fs::read(self.root.join(path)).expect("Original menu texture");
                 let texture = Texture2D::from_file_with_format(&bytes, Some(ImageFormat::Png));
                 texture.set_filter(FilterMode::Nearest);
@@ -550,5 +578,85 @@ impl Menus {
             }
         }
         action
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{cell::Cell, collections::BTreeSet, rc::Rc};
+
+    #[test]
+    fn map_textures_remain_resident_through_background_loops_and_button_states() {
+        let assets = Assets::load().unwrap();
+        let manifest = Manifest::load(&assets.root).unwrap();
+        let mut paths = Vec::new();
+        for name in [
+            "map",
+            "title-base",
+            "title-pipes",
+            "title-big-pipes",
+            "title-wall",
+            "title-acid",
+            "title-smoke",
+        ] {
+            paths.extend(manifest.resources[name].frames.iter().map(String::as_str));
+        }
+        for button in &manifest.screens["map"].buttons {
+            for state in ["up", "over", "off"] {
+                if let Some(resource) = manifest
+                    .resources
+                    .get(&format!("button-{}-{state}", button.id))
+                {
+                    paths.extend(resource.frames.iter().map(String::as_str));
+                }
+            }
+        }
+        let distinct = paths.iter().copied().collect::<BTreeSet<_>>().len();
+        assert!(distinct > 32);
+        let mut cache = TextureCache::new();
+        let mut loads = 0;
+        for _ in 0..10 {
+            for path in &paths {
+                cache.get_or_insert_with(path, || loads += 1);
+            }
+        }
+        assert_eq!(loads, distinct, "warm map must not decode/upload again");
+    }
+
+    #[test]
+    fn streamed_animation_evicts_only_lru_entries_and_drops_their_values() {
+        struct Resident(Rc<Cell<usize>>);
+        impl Drop for Resident {
+            fn drop(&mut self) {
+                self.0.set(self.0.get() - 1);
+            }
+        }
+        let resident = Rc::new(Cell::new(0));
+        let load = || {
+            resident.set(resident.get() + 1);
+            Resident(Rc::clone(&resident))
+        };
+        let mut cache = TextureCache::new();
+        for frame in 0..TEXTURE_CACHE_CAPACITY {
+            cache.get_or_insert_with(&frame.to_string(), load);
+        }
+        cache.get_or_insert_with("0", || panic!("cache hit must not load"));
+        for frame in TEXTURE_CACHE_CAPACITY..TEXTURE_CACHE_CAPACITY * 3 {
+            cache.get_or_insert_with(&frame.to_string(), load);
+            assert_eq!(resident.get(), TEXTURE_CACHE_CAPACITY);
+            assert_eq!(cache.entries.len(), TEXTURE_CACHE_CAPACITY);
+            cache.get_or_insert_with("0", || panic!("recent texture was evicted"));
+        }
+        assert!(!cache.entries.iter().any(|(key, _)| key == "1"));
+        let mut reloaded = false;
+        cache.get_or_insert_with("1", || {
+            reloaded = true;
+            load()
+        });
+        assert!(reloaded, "evicted textures must load on their next use");
+        assert_eq!(resident.get(), TEXTURE_CACHE_CAPACITY);
+        drop(cache);
+        assert_eq!(resident.get(), 0);
     }
 }

@@ -1,7 +1,7 @@
 param(
     [string]$JavaExe = $env:JAVA_EXE,
     [string]$FfdecJar = $env:FFDEC_JAR,
-    [string]$WorkDirectory = (Join-Path ([IO.Path]::GetTempPath()) ("finalninja-art-" + [guid]::NewGuid()))
+    [string]$WorkDirectory = (Join-Path $PSScriptRoot 'ninja-art-work')
 )
 $ErrorActionPreference = 'Stop'
 if (-not $JavaExe) { $JavaExe = (Get-Command java -ErrorAction Stop).Source }
@@ -178,5 +178,6 @@ $tileSource = Get-Content -LiteralPath "$game\scripts\com\nitrome\engine_specifi
 $tileArray = [regex]::Match($tileSource, 'this\.class_names = new Array\(([\s\S]*?)\);').Groups[1].Value
 $manifest.tiles = @([regex]::Matches($tileArray, '"([^"]*)"') | ForEach-Object { $_.Groups[1].Value })
 Copy-Item -LiteralPath "$game\fonts\114_Bit Trip7 (sRB).ttf" -Destination "$output\font.ttf"
-$manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$output\art.json" -Encoding utf8NoBOM
+$metadata = ($manifest | ConvertTo-Json -Depth 8).Replace("`r`n", "`n")
+[IO.File]::WriteAllText("$output\art.json", $metadata + "`n", [Text.UTF8Encoding]::new($false))
 "Exported $($manifest.sprites.Count) original sprites, $($manifest.tiles.Count) tile mappings, and $($manifest.audio.Count) sound linkages."

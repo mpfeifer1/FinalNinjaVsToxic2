@@ -1,0 +1,292 @@
+{
+  "source": "Original toxic2.swf binary display lists, font metrics and executed recovered HealthPanel/BombCollect methods",
+  "sha256": "6e6ea06d598b7cf5067dc351bc4ad6413273692d06359dffbb37c4d81d77cd97",
+  "timelines": {
+    "470": {
+      "frames": 34,
+      "labels": {}
+    },
+    "471": {
+      "frames": 19,
+      "labels": {
+        "normal": 1,
+        "collect": 10
+      }
+    },
+    "928": {
+      "frames": 35,
+      "labels": {}
+    },
+    "931": {
+      "frames": 35,
+      "labels": {}
+    },
+    "934": {
+      "frames": 35,
+      "labels": {}
+    },
+    "937": {
+      "frames": 35,
+      "labels": {}
+    },
+    "1295": {
+      "frames": 15,
+      "labels": {}
+    },
+    "1296": {
+      "frames": 15,
+      "labels": {}
+    },
+    "1297": {
+      "frames": 29,
+      "labels": {
+        "off": 1,
+        "close": 10,
+        "open": 20
+      }
+    },
+    "1471": {
+      "frames": 19,
+      "labels": {
+        "on": 1,
+        "open": 10
+      }
+    },
+    "2202": {
+      "frames": 31,
+      "labels": {}
+    },
+    "2203": {
+      "frames": 31,
+      "labels": {}
+    },
+    "2204": {
+      "frames": 1,
+      "labels": {}
+    },
+    "2205": {
+      "frames": 19,
+      "labels": {
+        "up": 1,
+        "down": 10
+      }
+    }
+  },
+  "spiderLegs": [
+    {
+      "id": 2202,
+      "matrix": [
+        0.86602783203125,
+        -0.5,
+        0.5,
+        0.86602783203125,
+        96.65,
+        -69.6
+      ],
+      "name": "leg3"
+    },
+    {
+      "id": 2203,
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        114.75,
+        -18.9
+      ],
+      "name": "leg4"
+    },
+    {
+      "id": 2202,
+      "matrix": [
+        -0.86602783203125,
+        -0.5,
+        -0.5,
+        0.86602783203125,
+        -97.05,
+        -69.6
+      ],
+      "name": "leg1"
+    },
+    {
+      "id": 2203,
+      "matrix": [
+        -1,
+        0,
+        0,
+        1,
+        -114.75,
+        -18.9
+      ],
+      "name": "leg2"
+    }
+  ],
+  "hud": [
+    {
+      "id": 453,
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        12,
+        382
+      ],
+      "name": "bomb_panel"
+    },
+    {
+      "id": 1559,
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        365.5,
+        379
+      ],
+      "name": "health_panel"
+    },
+    {
+      "id": 2162,
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        479,
+        382
+      ],
+      "name": "powercell_panel"
+    },
+    {
+      "id": 565,
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        178,
+        12
+      ],
+      "name": "boss_health_panel"
+    },
+    {
+      "id": 1926,
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        451.9,
+        16.85
+      ]
+    }
+  ],
+  "numericAdvances": {
+    "0": 7,
+    "1": 4,
+    "2": 7,
+    "3": 7,
+    "4": 7,
+    "5": 7,
+    "6": 7,
+    "7": 7,
+    "8": 7,
+    "9": 7
+  },
+  "healthTrace": [
+    {
+      "action": "doDisplay",
+      "percent": 100
+    },
+    {
+      "action": "loseHealth",
+      "percent": 75
+    },
+    {
+      "action": "loseHealth",
+      "percent": 50
+    },
+    {
+      "action": "boostHealth",
+      "percent": 75
+    },
+    {
+      "action": "loseAllHealth",
+      "percent": 0
+    },
+    {
+      "action": "boostHealth",
+      "percent": 25
+    },
+    {
+      "action": "boostHealth",
+      "percent": 50
+    },
+    {
+      "action": "boostHealth",
+      "percent": 75
+    },
+    {
+      "action": "boostHealth",
+      "percent": 100
+    },
+    {
+      "action": "boostHealth",
+      "percent": 100
+    }
+  ],
+  "pickupEvents": [
+    [
+      "pickup",
+      "collect"
+    ],
+    [
+      "spawner",
+      "collect"
+    ],
+    [
+      "type",
+      3
+    ],
+    [
+      "hud",
+      3
+    ],
+    [
+      "pickup",
+      "normal"
+    ],
+    [
+      "pickup",
+      "collect"
+    ],
+    [
+      "spawner",
+      "collect"
+    ],
+    [
+      "type",
+      3
+    ],
+    [
+      "hud",
+      3
+    ]
+  ],
+  "collisionFills": {
+    "door": [
+      255,
+      255,
+      255,
+      17
+    ],
+    "station": [
+      255,
+      255,
+      255,
+      1
+    ]
+  }
+}

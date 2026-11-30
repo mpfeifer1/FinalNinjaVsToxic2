@@ -1,4 +1,5 @@
 //! Original Flash menu timelines, kept separate from gameplay sprite exports.
+use crate::{game::Game, presentation::Bonuses};
 use macroquad::prelude::*;
 use serde::Deserialize;
 use std::{
@@ -175,6 +176,8 @@ pub struct Manifest {
     pub popup_in: Vec<f32>,
     pub popup_out: Vec<f32>,
     pub ending_panel: Vec<PanelPose>,
+    pub hud_help_in: Vec<f32>,
+    pub hud_help_out: Vec<f32>,
 }
 
 impl Manifest {
@@ -312,6 +315,9 @@ pub struct Menus {
     textures: RefCell<HashMap<String, Texture2D>>,
     score_font: Font,
     menu_font: Font,
+    hud_font: Font,
+    alert_font: Font,
+    message_font: Font,
     pointer: Pointer,
 }
 
@@ -327,6 +333,7 @@ pub struct View {
     pub music_off: bool,
     pub effects_off: bool,
     pub popup_out: Option<usize>,
+    pub bonuses: Bonuses,
 }
 
 impl Menus {
@@ -338,12 +345,24 @@ impl Menus {
         let bytes = fs::read(root.join("ui").join("menu.ttf")).map_err(|e| e.to_string())?;
         let mut menu_font = load_ttf_font_from_bytes(&bytes).map_err(|e| e.to_string())?;
         menu_font.set_filter(FilterMode::Nearest);
+        let bytes = fs::read(root.join("ui").join("hud.ttf")).map_err(|e| e.to_string())?;
+        let mut hud_font = load_ttf_font_from_bytes(&bytes).map_err(|e| e.to_string())?;
+        hud_font.set_filter(FilterMode::Nearest);
+        let bytes = fs::read(root.join("ui").join("alert.ttf")).map_err(|e| e.to_string())?;
+        let mut alert_font = load_ttf_font_from_bytes(&bytes).map_err(|e| e.to_string())?;
+        alert_font.set_filter(FilterMode::Nearest);
+        let bytes = fs::read(root.join("ui").join("message.ttf")).map_err(|e| e.to_string())?;
+        let mut message_font = load_ttf_font_from_bytes(&bytes).map_err(|e| e.to_string())?;
+        message_font.set_filter(FilterMode::Nearest);
         Ok(Self {
             manifest,
             root: root.into(),
             textures: RefCell::new(HashMap::new()),
             score_font,
             menu_font,
+            hud_font,
+            alert_font,
+            message_font,
             pointer: Pointer::default(),
         })
     }
@@ -403,6 +422,172 @@ impl Menus {
 
     pub fn reset_pointer(&mut self) {
         self.pointer.reset();
+    }
+
+    pub fn draw_sky(&self) {
+        self.draw("hud-sky", 0, Vec2::ZERO, 1.0, false);
+    }
+
+    pub fn draw_buildings(&self, layer: usize, x: f64) {
+        self.draw(
+            &format!("hud-buildings-{layer}"),
+            0,
+            vec2(x as f32, 0.0),
+            1.0,
+            false,
+        );
+    }
+
+    pub fn draw_hud(&self, game: &Game, level: usize, score: u32) {
+        self.draw(
+            &format!("hud-health-{}", game.player.health.clamp(0, 3)),
+            0,
+            vec2(2.0, 376.0),
+            1.0,
+            false,
+        );
+        self.draw("hud-score", 0, vec2(461.0, 376.0), 1.0, false);
+        let label = format!("{score:07}");
+        let width = measure_text(&label, Some(&self.hud_font), 12, 1.0).width;
+        draw_text_ex(
+            &label,
+            546.0 - width,
+            394.0,
+            TextParams {
+                font: Some(&self.hud_font),
+                font_size: 12,
+                color: Color::from_rgba(68, 113, 255, 255),
+                ..Default::default()
+            },
+        );
+        let alpha = game.alert_presentation.alpha as f32;
+        if alpha > 0.0 {
+            self.draw_tinted(
+                "hud-alert",
+                0,
+                vec2(207.0, 368.0),
+                1.0,
+                false,
+                Color::new(1.0, 1.0, 1.0, alpha),
+            );
+            let label = &game.alert_presentation.text;
+            let width = measure_text(label, Some(&self.alert_font), 22, 1.0).width;
+            let color = if game.alert_ticks > 0 {
+                Color::from_rgba(253, 0, 110, 255)
+            } else {
+                Color::from_rgba(68, 113, 255, 255)
+            };
+            draw_text_ex(
+                label,
+                274.5 - width * 0.5,
+                393.0,
+                TextParams {
+                    font: Some(&self.alert_font),
+                    font_size: 22,
+                    color: Color { a: alpha, ..color },
+                    ..Default::default()
+                },
+            );
+        }
+        if let Some(boss) = game
+            .actors
+            .iter()
+            .find(|actor| matches!(actor.id, 381 | 382))
+        {
+            self.draw("hud-boss", 0, vec2(7.0, 5.0), 1.0, false);
+            self.draw(
+                "hud-boss-bar",
+                0,
+                vec2(18.0, 11.0),
+                boss.health.max(0) as f32 / 30.0,
+                false,
+            );
+        }
+        if !game.tutorial.text.is_empty() {
+            let track = if game.tutorial.visible {
+                &self.manifest.hud_help_in
+            } else {
+                &self.manifest.hud_help_out
+            };
+            let y = 415.0 + track[game.tutorial.tick.min(track.len() - 1)];
+            self.draw("hud-help-panel", 0, vec2(31.0, y), 1.0, false);
+            self.centered_lines(&game.tutorial.text, vec2(275.0, y + 21.0), 431.0, 11, 1.0);
+        }
+        if matches!(level, 10 | 20) {
+            self.draw(
+                &format!("hud-boss-intro-{}", level / 10),
+                game.frame as usize,
+                Vec2::ZERO,
+                1.0,
+                false,
+            );
+        } else if game.frame < 100 && !game.level.message.is_empty() {
+            let alpha = (game.frame as f32 / 25.0)
+                .min(1.0)
+                .min((100.0 - game.frame as f32) / 25.0);
+            self.draw_tinted(
+                "offline-message",
+                0,
+                vec2(275.0, 70.0),
+                1.0,
+                false,
+                Color::new(1.0, 1.0, 1.0, alpha),
+            );
+            self.centered_lines(
+                &format!("{level:02}: {}", game.level.message),
+                vec2(275.0, 69.0),
+                214.0,
+                14,
+                alpha,
+            );
+        }
+    }
+
+    fn centered_lines(&self, content: &str, origin: Vec2, width: f32, size: u16, alpha: f32) {
+        let font = if size == 14 {
+            &self.message_font
+        } else {
+            &self.score_font
+        };
+        let content = content
+            .replace("<br>", "\n")
+            .replace("<br/>", "\n")
+            .replace("\\n", "\n");
+        let mut y = origin.y;
+        for paragraph in content.lines() {
+            let mut line = String::new();
+            let mut lines = Vec::new();
+            for word in paragraph.split_whitespace() {
+                let candidate = if line.is_empty() {
+                    word.to_owned()
+                } else {
+                    format!("{line} {word}")
+                };
+                if !line.is_empty() && measure_text(&candidate, Some(font), size, 1.0).width > width
+                {
+                    lines.push(line);
+                    line = word.into();
+                } else {
+                    line = candidate;
+                }
+            }
+            lines.push(line);
+            for line in lines {
+                let measured = measure_text(&line, Some(font), size, 1.0).width;
+                draw_text_ex(
+                    &line,
+                    origin.x - measured * 0.5,
+                    y,
+                    TextParams {
+                        font: Some(font),
+                        font_size: size,
+                        color: Color::new(68.0 / 255.0, 113.0 / 255.0, 1.0, alpha),
+                        ..Default::default()
+                    },
+                );
+                y += size as f32 + 2.0;
+            }
+        }
     }
 
     pub fn hud_contains(&self, mouse: Vec2) -> bool {
@@ -671,21 +856,14 @@ impl Menus {
             } else {
                 -7.0
             };
-            // The native simulation exposes cash/score, not the four original
-            // achievement predicates. Do not invent bonus awards in the UI.
-            for top in [-85.0, -65.0, -45.0, -25.0] {
-                number(0, 111.0, y + top + 2.0);
+            let counters = view
+                .bonuses
+                .counters(view.tick, view.score, view.total_score);
+            for (index, top) in [-85.0, -65.0, -45.0, -25.0].into_iter().enumerate() {
+                number(counters[index], 111.0, y + top + 2.0);
             }
-            number(count(view.score, 24, 500), 111.0, y - 3.0);
-            number(
-                count(
-                    view.total_score,
-                    24 + view.score.div_ceil(500) as usize,
-                    1000,
-                ),
-                111.0,
-                y + 24.0,
-            );
+            number(counters[4], 111.0, y - 3.0);
+            number(counters[5], 111.0, y + 24.0);
         }
     }
 }

@@ -3,7 +3,9 @@ use crate::{
     geometry::Point,
     level::Level,
     menus::{self, Action as MenuAction, Menus, Screen, View as MenuView},
-    presentation::{Presentation, electric_arcs, mine_layers, player_registration},
+    presentation::{
+        Presentation, Traffic, electric_arcs, mine_layers, player_registration, visible_cells,
+    },
     progress::Progress,
 };
 use macroquad::miniquad::{BlendFactor, BlendState, BlendValue, Equation};
@@ -21,7 +23,6 @@ use std::{
 const WIDTH: f32 = 550.0;
 const HEIGHT: f32 = 400.0;
 const INK: Color = Color::new(0.025, 0.045, 0.09, 1.0);
-const CYAN: Color = Color::new(0.3, 0.9, 0.95, 1.0);
 
 fn tile_label(id: i32, alert: bool) -> &'static str {
     if id == 390 {
@@ -322,7 +323,8 @@ impl Audio {
             Event::Shot => "shot",
             Event::Impact => "star_hit",
             Event::Coin => "coins",
-            Event::Hurt => "aiiee",
+            Event::Hurt => "electric",
+            Event::Die => "aiiee",
             Event::EnemyDie => "smithdie",
             Event::Alert => "alert",
             Event::Electric => "electric",
@@ -389,6 +391,131 @@ struct Options {
     menu_sound_on: bool,
     menu_notice: bool,
     menu_capture: bool,
+    smoke_scene: Option<SmokeScene>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SmokeScene {
+    Death,
+    Results,
+    Hud,
+    Parallax,
+    Glass,
+    WallSlide,
+}
+
+impl SmokeScene {
+    fn prepare(self, game: &mut Game) -> Result<(), String> {
+        match self {
+            Self::Death => {
+                game.player.health = 1;
+                game.hurt();
+            }
+            Self::Results => game.pickups.push(crate::game::Pickup {
+                id: 390,
+                pos: point(game.player.pos.x - 31.0, game.player.pos.y - 32.0),
+                active: true,
+            }),
+            Self::Hud => {
+                game.player.health = 2;
+                game.score = 12345;
+                game.trigger_alert();
+            }
+            Self::Glass => {
+                let index = game
+                    .level
+                    .layers
+                    .iter()
+                    .find_map(|tiles| {
+                        tiles
+                            .iter()
+                            .enumerate()
+                            .find(|(index, id)| {
+                                id.is_some_and(|id| (192..=208).contains(&id))
+                                    && *index >= game.level.width
+                                    && !solid_tile(game.map.tiles[*index], false)
+                            })
+                            .map(|(index, _)| index)
+                    })
+                    .ok_or("This original level has no glass tiles")?;
+                game.player.pos = point(
+                    (index % game.level.width) as f64 * 64.0 + 32.0,
+                    (index / game.level.width) as f64 * 64.0 + 32.0,
+                );
+                game.player.previous = game.player.pos;
+            }
+            Self::WallSlide => {
+                let cell = (2..game.map.height.saturating_sub(4))
+                    .find_map(|row| {
+                        (1..game.map.width)
+                            .find(|&col| {
+                                (0..3).all(|offset| {
+                                    solid_tile(
+                                        game.map.tile(col as i32, (row + offset) as i32),
+                                        false,
+                                    ) && !solid_tile(
+                                        game.map.tile(col as i32 - 1, (row + offset) as i32),
+                                        false,
+                                    )
+                                })
+                            })
+                            .map(|col| (col, row))
+                    })
+                    .ok_or("No suitable original vertical wall for the smoke scene")?;
+                game.player.pos = point(cell.0 as f64 * 64.0 - 12.0, cell.1 as f64 * 64.0 + 32.0);
+                game.player.previous = point(game.player.pos.x, game.player.pos.y - 6.0);
+            }
+            Self::Parallax => {
+                let cell = (2..game.map.height)
+                    .find_map(|row| {
+                        (5..game.map.width.saturating_sub(8))
+                            .find(|&col| {
+                                (0..8).all(|offset| {
+                                    solid_tile(
+                                        game.map.tile((col + offset) as i32, row as i32),
+                                        false,
+                                    ) && !solid_tile(
+                                        game.map.tile((col + offset) as i32, row as i32 - 1),
+                                        false,
+                                    )
+                                })
+                            })
+                            .map(|col| (col, row))
+                    })
+                    .ok_or("No suitable original floor for the parallax smoke scene")?;
+                game.player.pos = point(cell.0 as f64 * 64.0 + 32.0, cell.1 as f64 * 64.0 - 21.0);
+                game.player.previous = game.player.pos;
+                game.player.grounded = true;
+            }
+        }
+        Ok(())
+    }
+
+    fn verify(self, game: &Game, art: &Art, parallax_change: f64) -> Result<(), String> {
+        let cached = |name: &str| {
+            art.manifest.sprites[name]
+                .frames
+                .iter()
+                .any(|frame| art.textures.contains_key(frame))
+        };
+        let valid = match self {
+            Self::Death => game.status == Status::Dead && cached("BangBigMC"),
+            Self::Results => game.status == Status::Complete && game.bonuses.total() > 0,
+            Self::Hud => {
+                game.player.health == 2
+                    && game.alert_presentation.alpha > 0.0
+                    && game.score == 12345
+            }
+            Self::Parallax => parallax_change.abs() > 1.0,
+            Self::Glass => (192..=208).any(|id| cached(&art.manifest.tiles[id])),
+            Self::WallSlide => game.player.wall_sliding && cached("WallSlideRightMC"),
+        };
+        if valid {
+            Ok(())
+        } else {
+            Err(format!("Smoke scene did not exercise {self:?}"))
+        }
+    }
 }
 
 fn asset_root() -> Result<PathBuf, String> {
@@ -444,6 +571,21 @@ pub fn run() -> Result<(), String> {
                         .map_err(|e| e.to_string())?
                         .max(1),
                 );
+            }
+            "--smoke-scene" => {
+                options.smoke_scene =
+                    Some(match args.next().as_deref() {
+                        Some("death") => SmokeScene::Death,
+                        Some("results") => SmokeScene::Results,
+                        Some("hud") => SmokeScene::Hud,
+                        Some("parallax") => SmokeScene::Parallax,
+                        Some("glass") => SmokeScene::Glass,
+                        Some("wall-slide") => SmokeScene::WallSlide,
+                        _ => return Err(
+                            "--smoke-scene requires death|results|hud|parallax|glass|wall-slide"
+                                .into(),
+                        ),
+                    });
             }
             "--screenshot" => {
                 options.screenshot = Some(
@@ -511,12 +653,15 @@ pub fn run() -> Result<(), String> {
             "--smoke-alert" => options.smoke_alert = true,
             "--help" => {
                 println!(
-                    "FinalNinja [--level 1..20] [--self-test] [--smoke-test FRAMES] [--smoke-stealth] [--smoke-alert] [--screenshot PATH] [--menu-screen intro|title|select|credits|help|scores|paused|dead|complete|final|game-help|ending --menu-page 1..6 --menu-tick N --menu-pointer X,Y --menu-unlocked 1..20 --menu-score N --menu-sound-on --menu-notice]"
+                    "FinalNinja [--level 1..20] [--self-test] [--smoke-test FRAMES] [--smoke-scene death|results|hud|parallax|glass|wall-slide] [--smoke-stealth] [--smoke-alert] [--screenshot PATH] [--menu-screen intro|title|select|credits|help|scores|paused|dead|complete|final|game-help|ending --menu-page 1..6 --menu-tick N --menu-pointer X,Y --menu-unlocked 1..20 --menu-score N --menu-sound-on --menu-notice]"
                 );
                 return Ok(());
             }
             _ => return Err(format!("Unknown option: {arg}")),
         }
+    }
+    if options.smoke_scene.is_some() && options.smoke.is_none() {
+        return Err("--smoke-scene requires --smoke-test and never saves progress".into());
     }
     if options.smoke_stealth && options.smoke.is_none() {
         return Err("--smoke-stealth requires --smoke-test".into());
@@ -591,6 +736,11 @@ async fn application(mut art: Art, options: Options) -> Result<(), String> {
     audio.effects_muted = progress.effects_muted || options.smoke.is_some();
     let mut number = options.level.unwrap_or(1);
     let mut game = Game::new(load_level(&art.root, number)?)?;
+    if let Some(scene) = options.smoke_scene {
+        scene.prepare(&mut game)?;
+    }
+    let mut run_base = 0u32;
+    let mut next_run_base = 0u32;
     if options.smoke_alert {
         game.trigger_alert();
     }
@@ -608,7 +758,10 @@ async fn application(mut art: Art, options: Options) -> Result<(), String> {
     let mut transition: Option<(f64, f32)> = None;
     let mut camera = camera_for(&game);
     let mut presentation = Presentation::new(game.player.pos, camera);
+    let initial_virtual_x = presentation.parallax.virtual_x;
     let mut accumulator = 0.0;
+    let mut background_accumulator = 0.0;
+    let mut traffic = Traffic::new(macroquad::rand::rand() as u64);
     let mut rendered = 0;
     let mut saved = false;
     let mut notice = String::new();
@@ -725,6 +878,8 @@ async fn application(mut art: Art, options: Options) -> Result<(), String> {
         }
         if is_key_pressed(KeyCode::R) && screen.over_game() && popup_exit.is_none() {
             game = Game::new(load_level(&art.root, number)?)?;
+            run_base = 0;
+            next_run_base = 0;
             camera = camera_for(&game);
             presentation = Presentation::new(game.player.pos, camera);
             screen = Screen::Playing;
@@ -732,12 +887,26 @@ async fn application(mut art: Art, options: Options) -> Result<(), String> {
             saved = false;
         }
         audio.set_music(screen.over_game());
+        if screen.over_game() {
+            background_accumulator += delta;
+            while background_accumulator >= crate::game::TICK_SECONDS {
+                traffic.step();
+                background_accumulator -= crate::game::TICK_SECONDS;
+            }
+        }
         if screen == Screen::Playing {
-            accumulator += (get_frame_time() as f64).min(0.2);
+            accumulator += delta;
             while accumulator >= crate::game::TICK_SECONDS {
                 let input = Input {
-                    horizontal: i32::from(is_key_down(KeyCode::D) || is_key_down(KeyCode::Right))
-                        - i32::from(is_key_down(KeyCode::A) || is_key_down(KeyCode::Left)),
+                    horizontal: i32::from(
+                        matches!(
+                            options.smoke_scene,
+                            Some(SmokeScene::Parallax | SmokeScene::WallSlide)
+                        ) || is_key_down(KeyCode::D)
+                            || is_key_down(KeyCode::Right),
+                    ) - i32::from(
+                        is_key_down(KeyCode::A) || is_key_down(KeyCode::Left),
+                    ),
                     jump: is_key_down(KeyCode::W)
                         || is_key_down(KeyCode::Up)
                         || is_key_down(KeyCode::Space),
@@ -748,7 +917,11 @@ async fn application(mut art: Art, options: Options) -> Result<(), String> {
                     aim: point(mouse.x as f64 + camera.x, mouse.y as f64 + camera.y),
                 };
                 game.step(input);
-                presentation.advance(game.player.pos, camera_for(&game));
+                presentation.advance_with_input(
+                    game.player.pos,
+                    camera_for(&game),
+                    input.horizontal != 0,
+                );
                 for event in &game.events {
                     audio.effect(*event);
                 }
@@ -760,6 +933,12 @@ async fn application(mut art: Art, options: Options) -> Result<(), String> {
                 Status::Complete => Screen::Complete,
                 _ => Screen::Playing,
             };
+        } else if matches!(screen, Screen::Dead | Screen::Complete | Screen::Final) {
+            accumulator += delta;
+            while accumulator >= crate::game::TICK_SECONDS {
+                game.step(Input::default());
+                accumulator -= crate::game::TICK_SECONDS;
+            }
         } else {
             accumulator = 0.0;
         }
@@ -789,7 +968,15 @@ async fn application(mut art: Art, options: Options) -> Result<(), String> {
         });
         clear_background(INK);
         if screen.over_game() {
-            draw_game(&mut art, &game, camera, pose.player);
+            draw_game(
+                &mut art,
+                &menus,
+                &game,
+                camera,
+                pose.player,
+                presentation.parallax.offsets(),
+                &traffic,
+            );
         } else {
             clear_background(Color::from_rgba(51, 51, 51, 255));
         }
@@ -805,80 +992,24 @@ async fn application(mut art: Art, options: Options) -> Result<(), String> {
             gl_use_default_material();
         }
         if screen.over_game() {
-            draw_rectangle(0.0, 0.0, WIDTH, 28.0, Color::new(0.0, 0.01, 0.04, 0.9));
-            text(
-                &font,
-                &format!(
-                    "LEVEL {number:02}    HEALTH {}    CASH {}/{}    SCORE {}",
-                    game.player.health.max(0),
-                    game.coins,
-                    game.total_coins,
-                    game.score
-                ),
-                9.0,
-                19.0,
-                11,
-                WHITE,
+            menus.draw_hud(
+                &game,
+                number,
+                options
+                    .menu_score
+                    .unwrap_or(run_base.saturating_add(game.score)),
             );
-            if game.alert_presentation.alpha > 0.0 {
-                let alpha = game.alert_presentation.alpha as f32;
-                draw_rectangle(
-                    207.0,
-                    368.0,
-                    135.0,
-                    30.0,
-                    Color::new(0.0, 0.0, 0.0, alpha * 0.9),
-                );
-                let label = &game.alert_presentation.text;
-                let width = measure_text(label, Some(&font), 22, 1.0).width;
-                let rgb = if game.alert_ticks > 0 {
-                    16580718u32
-                } else {
-                    4485631
-                };
-                let color = Color::from_rgba((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, 255);
-                text(
-                    &font,
-                    label,
-                    274.5 - width * 0.5,
-                    393.0,
-                    22,
-                    Color { a: alpha, ..color },
-                );
-            } else {
-                text(
-                    &font,
-                    "WASD / ARROWS    CLICK: THROW    HOLD: GRAPPLE    P: PAUSE    R: RETRY",
-                    7.0,
-                    394.0,
-                    9,
-                    LIGHTGRAY,
-                );
-            }
-            if game.frame < 200 && !game.level.message.is_empty() {
-                panel(20.0, 39.0, 510.0, 52.0);
-                wrapped_text(
-                    &font,
-                    &game.level.message,
-                    vec2(30.0, 55.0),
-                    490.0,
-                    10,
-                    CYAN,
-                );
-            }
-            draw_signs(&font, &game);
         }
         let score = options.menu_score.unwrap_or(game.score);
         let total_score = options.menu_score.unwrap_or_else(|| {
-            progress
-                .results
-                .iter()
-                .fold(0u32, |sum, result| sum.saturating_add(result.score))
-                .saturating_add(if saved || !screen.over_game() {
-                    0
-                } else {
-                    game.score
-                })
+            if screen == Screen::Scores {
+                progress
+                    .results
+                    .iter()
+                    .fold(0u32, |sum, result| sum.saturating_add(result.score))
+            } else {
+                run_base.saturating_add(game.score)
+            }
         });
         let mut action = menus.draw_view(
             &MenuView {
@@ -897,6 +1028,7 @@ async fn application(mut art: Art, options: Options) -> Result<(), String> {
                 music_off: audio.muted && !options.menu_sound_on,
                 effects_off: audio.effects_muted && !options.menu_sound_on,
                 popup_out: popup_exit.map(|(_, time)| (time * menus::FPS) as usize),
+                bonuses: game.bonuses,
             },
             mouse,
             click,
@@ -944,6 +1076,7 @@ async fn application(mut art: Art, options: Options) -> Result<(), String> {
                 MenuAction::Scores => screen = Screen::Scores,
                 MenuAction::Play(level) if level <= progress.unlocked => {
                     number = level;
+                    next_run_base = 0;
                     restart = true;
                 }
                 MenuAction::Play(_) => {}
@@ -951,7 +1084,10 @@ async fn application(mut art: Art, options: Options) -> Result<(), String> {
                 MenuAction::Pause => screen = Screen::Paused,
                 MenuAction::Next | MenuAction::Retry => {
                     if action == MenuAction::Next {
+                        next_run_base = run_base.saturating_add(game.score);
                         number = (number + 1).min(20);
+                    } else {
+                        next_run_base = 0;
                     }
                     deferred_restart = true;
                     popup_exit = Some((Screen::Playing, 0.0));
@@ -1012,6 +1148,7 @@ async fn application(mut art: Art, options: Options) -> Result<(), String> {
         );
         if restart {
             game = Game::new(load_level(&art.root, number)?)?;
+            run_base = next_run_base;
             camera = camera_for(&game);
             presentation = Presentation::new(game.player.pos, camera);
             screen = Screen::Playing;
@@ -1021,6 +1158,19 @@ async fn application(mut art: Art, options: Options) -> Result<(), String> {
         }
         rendered += 1;
         if options.smoke.is_some_and(|frames| rendered >= frames) {
+            if let Some(scene) = options.smoke_scene {
+                scene.verify(
+                    &game,
+                    &art,
+                    presentation.parallax.virtual_x - initial_virtual_x,
+                )?;
+                println!(
+                    "Verified {scene:?}: score={}, bonuses={:?}, parallax={:?}.",
+                    game.score,
+                    game.bonuses,
+                    presentation.parallax.offsets()
+                );
+            }
             if let Some(path) = &options.screenshot {
                 get_screen_data().export_png(&path.to_string_lossy());
             }
@@ -1047,7 +1197,15 @@ fn camera_for(game: &Game) -> Point {
 fn relative(p: Point, camera: Point) -> Point {
     point(p.x - camera.x, p.y - camera.y)
 }
-fn draw_game(art: &mut Art, game: &Game, camera: Point, visual_player: Point) {
+fn draw_game(
+    art: &mut Art,
+    menus: &Menus,
+    game: &Game,
+    camera: Point,
+    visual_player: Point,
+    parallax: [f64; 2],
+    traffic: &Traffic,
+) {
     let registration = player_registration(point(
         visual_player.x - camera.x,
         visual_player.y - camera.y,
@@ -1055,31 +1213,24 @@ fn draw_game(art: &mut Art, game: &Game, camera: Point, visual_player: Point) {
     let camera = point((camera.x + 0.5).floor(), (camera.y + 0.5).floor());
     let registration = point(registration.x + camera.x, registration.y + camera.y);
     let visual_player = point(registration.x, registration.y - 21.0);
-    art.sprite(
-        "com.nitrome.engine_specific.Back",
-        "",
-        game.frame,
-        point(0.0, 0.0),
-        0.0,
-        WHITE,
-    );
-    for i in 0..8 {
-        let x = ((i * 83) as f64 - game.frame as f64 * (2 + i % 3) as f64).rem_euclid(580.0) - 15.0;
+    menus.draw_sky();
+    menus.draw_buildings(1, parallax[0]);
+    for car in traffic.cars {
         art.sprite(
-            if i % 2 == 0 { "CarMC1" } else { "CarMC2" },
+            if car.alternate { "CarMC2" } else { "CarMC1" },
             "",
             0,
-            point(x, 150.0 + (i * 29 % 200) as f64),
+            car.position,
             0.0,
             WHITE,
         );
     }
+    menus.draw_buildings(2, parallax[1]);
     for layer in 0..=4 {
         if layer < game.level.layers.len() {
-            let min_x = (camera.x / 64.0).floor().max(0.0) as usize;
-            let min_y = (camera.y / 64.0).floor().max(0.0) as usize;
-            for row in min_y..(min_y + 8).min(game.level.height) {
-                for col in min_x..(min_x + 11).min(game.level.width) {
+            let (columns, rows) = visible_cells(camera, game.level.width, game.level.height);
+            for row in rows {
+                for col in columns.clone() {
                     let id = game.level.layers[layer][row * game.level.width + col].unwrap_or(0);
                     if matches!(id, 320 | 331..=335 | 346..=353 | 356..=360 | 365..=382 | 390..=400)
                     {
@@ -1258,8 +1409,6 @@ fn draw_game(art: &mut Art, game: &Game, camera: Point, visual_player: Point) {
                         );
                     }
                     art.sprite("BossMC", label, actor.timer, p, 0.0, WHITE);
-                    draw_rectangle(120.0, 33.0, 310.0, 9.0, BLACK);
-                    draw_rectangle(122.0, 35.0, 306.0 * actor.health as f32 / 30.0, 5.0, RED);
                 }
                 371 => {
                     art.sprite(
@@ -1341,118 +1490,142 @@ fn draw_game(art: &mut Art, game: &Game, camera: Point, visual_player: Point) {
             }
         }
         let p = &game.player;
-        let side = if p.facing < 0 { "left" } else { "right" };
-        let state = if p.cloaked {
-            "stealth".into()
-        } else {
-            format!(
-                "{}_{}",
-                if p.immunity > 50 {
-                    "ouch"
-                } else if p.rope.is_some() {
-                    "swing"
-                } else if p.grounded {
-                    if p.running { "run" } else { "wait" }
-                } else if p.wall != 0 {
-                    "wall"
-                } else if p.pos.y < p.previous.y {
-                    "jump"
-                } else {
-                    "fall"
-                },
-                side
-            )
-        };
-        let mut tint = if p.immunity > 0 && game.frame % 4 < 2 {
-            Color::new(1.0, 1.0, 1.0, 0.35)
-        } else {
-            WHITE
-        };
-        tint.a *= p.stealth.body_alpha(p.cloaked) as f32;
-        art.sprite(
-            "PlayerMC",
-            &state,
-            game.frame,
-            relative(registration, camera),
-            0.0,
-            tint,
-        );
-        if !p.cloaked && p.immunity <= 50 {
-            let running = p.grounded && p.running;
-            let (offset_x, offset_y, rest) = if running {
-                let bob = [-23.0, -21.0, -22.0, -22.0, -23.0, -24.0];
-                (6.0, 21.0 + bob[game.frame as usize % 6], "run_rest")
-            } else if p.grounded {
-                (10.0, 6.0, "wait_rest")
-            } else if p.wall != 0 {
-                (9.0, 4.0, "wall_rest")
-            } else if p.pos.y < p.previous.y {
-                (13.0, -6.0, "jump_rest")
+        if game.status != Status::Dead {
+            let side = if p.facing < 0 { "left" } else { "right" };
+            let state = if p.cloaked {
+                "stealth".into()
             } else {
-                (11.0, 0.0, "fall_rest")
-            };
-            let shoulder = point(
-                visual_player.x - offset_x * p.facing as f64,
-                visual_player.y + offset_y,
-            );
-            let aim = p
-                .rope
-                .as_ref()
-                .and_then(|rope| rope.nodes.last().copied())
-                .or_else(|| {
-                    game.shots
-                        .iter()
-                        .find(|shot| shot.kind == ShotKind::Hook)
-                        .map(|shot| shot.pos)
-                });
-            let rotation = aim.map_or(0.0, |target| {
-                (target.y - shoulder.y).atan2(target.x - shoulder.x) as f32
-                    - if p.facing < 0 {
-                        std::f32::consts::PI
+                format!(
+                    "{}_{}",
+                    if p.immunity > 50 || p.health <= 0 {
+                        "ouch"
+                    } else if p.rope.is_some() {
+                        "swing"
+                    } else if p.grounded {
+                        if p.running { "run" } else { "wait" }
+                    } else if p.wall_sliding {
+                        "wall"
+                    } else if p.pos.y < p.previous.y {
+                        "jump"
                     } else {
-                        0.0
-                    }
-            });
+                        "fall"
+                    },
+                    side
+                )
+            };
+            let mut tint = if p.immunity > 0 && game.frame % 4 < 2 {
+                Color::new(1.0, 1.0, 1.0, 0.35)
+            } else {
+                WHITE
+            };
+            tint.a *= p.stealth.body_alpha(p.cloaked) as f32;
             art.sprite(
-                if p.facing < 0 {
-                    "LeftArmMC"
-                } else {
-                    "RightArmMC"
-                },
-                if aim.is_some() {
-                    if p.facing < 0 { "left" } else { "right" }
-                } else {
-                    rest
-                },
-                0,
-                relative(shoulder, camera),
-                rotation,
+                "PlayerMC",
+                &state,
+                game.frame,
+                relative(registration, camera),
+                0.0,
                 tint,
             );
+            if !p.cloaked && p.immunity <= 50 && p.health > 0 {
+                let running = p.grounded && p.running;
+                let (offset_x, offset_y, rest) = if running {
+                    let bob = [-23.0, -21.0, -22.0, -22.0, -23.0, -24.0];
+                    (6.0, 21.0 + bob[game.frame as usize % 6], "run_rest")
+                } else if p.grounded {
+                    (10.0, 6.0, "wait_rest")
+                } else if p.wall_sliding {
+                    (9.0, 4.0, "wall_rest")
+                } else if p.pos.y < p.previous.y {
+                    (13.0, -6.0, "jump_rest")
+                } else {
+                    (11.0, 0.0, "fall_rest")
+                };
+                let shoulder = point(
+                    visual_player.x - offset_x * p.facing as f64,
+                    visual_player.y + offset_y,
+                );
+                let aim = p
+                    .rope
+                    .as_ref()
+                    .and_then(|rope| rope.nodes.last().copied())
+                    .or_else(|| {
+                        game.shots
+                            .iter()
+                            .find(|shot| shot.kind == ShotKind::Hook)
+                            .map(|shot| shot.pos)
+                    });
+                let rotation = aim.map_or(0.0, |target| {
+                    (target.y - shoulder.y).atan2(target.x - shoulder.x) as f32
+                        - if p.facing < 0 {
+                            std::f32::consts::PI
+                        } else {
+                            0.0
+                        }
+                });
+                art.sprite(
+                    if p.facing < 0 {
+                        "LeftArmMC"
+                    } else {
+                        "RightArmMC"
+                    },
+                    if aim.is_some() {
+                        if p.facing < 0 { "left" } else { "right" }
+                    } else {
+                        rest
+                    },
+                    0,
+                    relative(shoulder, camera),
+                    rotation,
+                    tint,
+                );
+            }
+            if p.stealth.outline > 0.0 {
+                let overlay = art.stealth_overlay.as_ref().unwrap().clone();
+                overlay.set_uniform("Overlay", 1.0f32);
+                gl_use_material(&overlay);
+                art.sprite(
+                    "StealthOutlineMC",
+                    "",
+                    0,
+                    relative(registration, camera),
+                    0.0,
+                    Color::new(1.0, 1.0, 1.0, p.stealth.outline as f32),
+                );
+                gl_use_default_material();
+            }
+            if p.stealth.eyes > 0.0 {
+                art.sprite(
+                    "EyeGlowMC",
+                    "",
+                    0,
+                    relative(registration, camera),
+                    0.0,
+                    Color::new(1.0, 1.0, 1.0, p.stealth.eyes as f32),
+                );
+            }
         }
-        if p.stealth.outline > 0.0 {
-            let overlay = art.stealth_overlay.as_ref().unwrap().clone();
-            overlay.set_uniform("Overlay", 1.0f32);
-            gl_use_material(&overlay);
-            art.sprite(
-                "StealthOutlineMC",
-                "",
-                0,
-                relative(registration, camera),
-                0.0,
-                Color::new(1.0, 1.0, 1.0, p.stealth.outline as f32),
-            );
-            gl_use_default_material();
-        }
-        if p.stealth.eyes > 0.0 {
-            art.sprite(
-                "EyeGlowMC",
-                "",
-                0,
-                relative(registration, camera),
-                0.0,
-                Color::new(1.0, 1.0, 1.0, p.stealth.eyes as f32),
-            );
+        for (index, sprite) in ["WallSlideLeftMC", "WallSlideRightMC"]
+            .into_iter()
+            .enumerate()
+        {
+            let alpha = p.wall_slide.alpha[index];
+            if alpha > 0.0 {
+                art.sprite(
+                    sprite,
+                    "",
+                    game.frame,
+                    relative(
+                        point(
+                            p.wall_slide.position.x + if index == 0 { -12.0 } else { 12.0 },
+                            p.wall_slide.position.y,
+                        ),
+                        camera,
+                    ),
+                    0.0,
+                    Color::new(1.0, 1.0, 1.0, alpha as f32),
+                );
+            }
         }
         for shot in &game.shots {
             let name = if shot.kind == ShotKind::Bullet {
@@ -1469,16 +1642,16 @@ fn draw_game(art: &mut Art, game: &Game, camera: Point, visual_player: Point) {
                 WHITE,
             );
         }
-        for effect in &game.effects {
-            art.sprite(
-                effect.sprite,
-                "",
-                effect.tick,
-                relative(effect.pos, camera),
-                0.0,
-                WHITE,
-            );
-        }
+    }
+    for effect in &game.effects {
+        art.sprite(
+            effect.sprite,
+            "",
+            effect.tick,
+            relative(effect.pos, camera),
+            0.0,
+            WHITE,
+        );
     }
     let material = art.stealth_overlay.as_ref().unwrap().clone();
     material.set_uniform("Overlay", 0.0f32);
@@ -1527,58 +1700,6 @@ fn text(font: &Font, message: &str, x: f32, y: f32, size: u16, color: Color) {
         },
     );
 }
-fn panel(x: f32, y: f32, width: f32, height: f32) {
-    draw_rectangle(x, y, width, height, Color::new(0.015, 0.035, 0.07, 0.96));
-    draw_rectangle_lines(x, y, width, height, 1.0, CYAN);
-}
-fn wrapped_text(font: &Font, content: &str, origin: Vec2, width: f32, size: u16, color: Color) {
-    let cleaned = content
-        .replace("<br>", "\n")
-        .replace("<br/>", "\n")
-        .replace("\\n", "\n");
-    let mut y = origin.y;
-    for paragraph in cleaned.lines() {
-        let mut line = String::new();
-        for word in paragraph.split_whitespace() {
-            let candidate = if line.is_empty() {
-                word.into()
-            } else {
-                format!("{line} {word}")
-            };
-            if !line.is_empty() && measure_text(&candidate, Some(font), size, 1.0).width > width {
-                text(font, &line, origin.x, y, size, color);
-                y += size as f32 + 4.0;
-                line = word.into();
-            } else {
-                line = candidate;
-            }
-        }
-        text(font, &line, origin.x, y, size, color);
-        y += size as f32 + 4.0;
-    }
-}
-fn draw_signs(font: &Font, game: &Game) {
-    for sign in &game.level.signs {
-        let layer = sign.layer.max(0) as usize;
-        if layer >= game.level.layers.len() {
-            continue;
-        }
-        if let Ok(index) = usize::try_from(sign.number)
-            && game.level.layers[layer].get(index) == Some(&Some(1))
-        {
-            let origin = point(
-                (index % game.level.width) as f64 * 64.0,
-                (index / game.level.width) as f64 * 64.0,
-            );
-            if distance(origin, game.player.pos) < 160.0 {
-                panel(20.0, 302.0, 510.0, 76.0);
-                wrapped_text(font, &sign.text, vec2(30.0, 318.0), 490.0, 10, WHITE);
-                break;
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
