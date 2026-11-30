@@ -20,6 +20,11 @@ for(const job of jobs){
       const vector=fs.readFileSync(path.join(work,"svg",svg.get(id),"1.svg"),"utf8");
       const m=vector.match(/<g transform="matrix\(([^)]+)\)"/)?.[1].split(",").map(Number);
       if(!m) throw Error(`Missing registration ${id}`);
+      const element=vector.match(/<svg\b[^>]*>/)[0];
+      const bounds=[
+        Number(element.match(/\bwidth="([^"]+)px"/)[1]),
+        Number(element.match(/\bheight="([^"]+)px"/)[1]),
+      ];
       const hash=createHash("sha256").update(fs.readFileSync(file)).digest("hex");
       if(!hashes.has(hash)){
         const image=decode(file);
@@ -27,7 +32,10 @@ for(const job of jobs){
         hashes.set(hash,[x,y,image.width,image.height]);images.push({image,x,y});
         x+=image.width+1;row=Math.max(row,image.height);
       }
-      frames.set(id,[...hashes.get(hash),-m[4],-m[5]]);
+      const rect=hashes.get(hash);
+      // FFDec's PNG includes glow padding that is absent from the SVG bounds.
+      const origin=bounds.map((size,i)=>-m[4+i]-Math.floor((rect[2+i]-size)/2));
+      frames.set(id,[...rect,...origin]);
     }
     result.push(frames.get(id));
   }

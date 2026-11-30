@@ -79,6 +79,74 @@ fn assets() -> MotherAssets {
 }
 
 #[test]
+fn intro_and_regrowth_shells_draw_at_the_same_world_position() {
+    let assets = assets();
+    let pixel = |name, age, x: f64, y: f64| {
+        let frame = assets.frame(name, age).unwrap();
+        let x = (x - f64::from(frame[4])).floor() as i32;
+        let y = (y - f64::from(frame[5])).floor() as i32;
+        if x < 0 || y < 0 || x >= frame[2] as i32 || y >= frame[3] as i32 {
+            [0; 4]
+        } else {
+            assets
+                .atlas
+                .get_pixel(frame[0] as u32 + x as u32, frame[1] as u32 + y as u32)
+                .0
+        }
+    };
+    for age in [0, 20, 42] {
+        let frame = assets.frame("regrowth", age).unwrap();
+        let mut checked = 0;
+        let mut matched = 0;
+        for y in 0..frame[3] as u32 {
+            for x in 0..frame[2] as u32 {
+                let wx = f64::from(frame[4]) + f64::from(x);
+                let wy = f64::from(frame[5]) + f64::from(y);
+                let color = pixel("regrowth", age, wx, wy);
+                if color[3] != 255 || !(-91.0..91.0).contains(&wx) || !(-148.0..14.0).contains(&wy)
+                {
+                    continue;
+                }
+                checked += 1;
+                if (-1..=1).any(|dy| {
+                    (-1..=1).any(|dx| {
+                        pixel("grow", age, wx + f64::from(dx), wy + f64::from(dy)) == color
+                    })
+                }) {
+                    matched += 1;
+                }
+            }
+        }
+        assert!(checked > 0, "Missing visible shell at age {age}");
+        assert!(
+            matched * 100 >= checked * 95,
+            "Shell shifted at age {age}: only {matched}/{checked} pixels align"
+        );
+    }
+}
+
+#[test]
+fn visible_head_matches_the_solid_surface_that_bombs_land_on() {
+    let assets = assets();
+    let collision_top = (0..assets.solid.height())
+        .find(|&y| assets.solid.get_pixel(assets.solid.width() / 2, y)[3] != 0)
+        .unwrap() as i32
+        - assets.solid.height() as i32;
+    let frame = assets.frame("pre", 0).unwrap();
+    let x = (-frame[4]).floor() as u32;
+    let visible_top = (0..frame[3] as u32)
+        .find(|&y| {
+            assets
+                .atlas
+                .get_pixel(frame[0] as u32 + x, frame[1] as u32 + y)[3]
+                == 255
+        })
+        .unwrap() as f32
+        + frame[5];
+    assert_eq!(visible_top, collision_top as f32);
+}
+
+#[test]
 fn game_runs_mothers_laser_pulse_debris_and_fixed_aim_missiles() {
     use toxic2::game::{Game, Input};
     use toxic2::mother::State;
