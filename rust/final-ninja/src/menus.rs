@@ -446,13 +446,19 @@ impl Menus {
             1.0,
             false,
         );
-        self.draw("hud-score", 0, vec2(461.0, 376.0), 1.0, false);
+        self.draw_hud_score(score, vec2(461.0, 376.0));
+        self.draw_alert(game, vec2(207.0, 368.0));
+        self.draw_hud_messages(game, level);
+    }
+
+    pub fn draw_hud_score(&self, score: u32, origin: Vec2) {
+        self.draw("hud-score", 0, origin, 1.0, false);
         let label = format!("{score:07}");
         let width = measure_text(&label, Some(&self.hud_font), 12, 1.0).width;
         draw_text_ex(
             &label,
-            546.0 - width,
-            394.0,
+            origin.x + 85.0 - width,
+            origin.y + 18.0,
             TextParams {
                 font: Some(&self.hud_font),
                 font_size: 12,
@@ -460,12 +466,15 @@ impl Menus {
                 ..Default::default()
             },
         );
+    }
+
+    pub fn draw_alert(&self, game: &Game, origin: Vec2) {
         let alpha = game.alert_presentation.alpha as f32;
         if alpha > 0.0 {
             self.draw_tinted(
                 "hud-alert",
                 0,
-                vec2(207.0, 368.0),
+                origin,
                 1.0,
                 false,
                 Color::new(1.0, 1.0, 1.0, alpha),
@@ -479,8 +488,8 @@ impl Menus {
             };
             draw_text_ex(
                 label,
-                274.5 - width * 0.5,
-                393.0,
+                origin.x + 67.5 - width * 0.5,
+                origin.y + 25.0,
                 TextParams {
                     font: Some(&self.alert_font),
                     font_size: 22,
@@ -489,6 +498,9 @@ impl Menus {
                 },
             );
         }
+    }
+
+    fn draw_hud_messages(&self, game: &Game, level: usize) {
         if let Some(boss) = game
             .actors
             .iter()

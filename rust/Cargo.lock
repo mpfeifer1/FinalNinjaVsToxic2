@@ -127,6 +127,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "final-ninja-vs-toxic2"
+version = "0.1.0"
+dependencies = [
+ "final-ninja",
+ "macroquad",
+ "serde",
+ "serde_json",
+ "toxic2",
+]
+
+[[package]]
 name = "flate2"
 version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"

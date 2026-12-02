@@ -172,6 +172,7 @@ pub struct Player {
     pub pos: Point,
     pub previous: Point,
     pub health: i32,
+    pub max_health: i32,
     pub grounded: bool,
     pub facing: i32,
     pub running: bool,
@@ -347,6 +348,13 @@ impl Actor {
             velocity_y: 0.0,
             aim: if boss {
                 point(0.0, -1.0)
+            } else if matches!(id, 365..=368) {
+                cardinal(match id {
+                    365 => 1,
+                    366 => 0,
+                    367 => 3,
+                    _ => 2,
+                })
             } else {
                 point(1.0, 0.0)
             },
@@ -753,6 +761,7 @@ impl Game {
                 pos: start,
                 previous: start,
                 health: 3,
+                max_health: 3,
                 grounded: false,
                 facing: 1,
                 running: false,
@@ -796,6 +805,14 @@ impl Game {
     }
 
     pub fn step(&mut self, input: Input) {
+        self.step_content(input, false);
+    }
+
+    pub fn step_crossover_world(&mut self) {
+        self.step_content(Input::default(), true);
+    }
+
+    fn step_content(&mut self, input: Input, external_player: bool) {
         self.events.clear();
         for effect in &mut self.effects {
             effect.tick += 1;
@@ -806,10 +823,12 @@ impl Game {
         }
         self.frame += 1;
         self.map.alert = self.alert_ticks > 0;
-        self.update_player(input);
+        if !external_player {
+            self.update_player(input);
+        }
         self.update_devices();
         self.update_actors();
-        self.update_shots(input.mouse);
+        self.update_shots(input.mouse, external_player);
         self.collect_body();
         let hint = self.level.signs.iter().find(|sign| {
             let Ok(index) = usize::try_from(sign.number) else {
@@ -839,7 +858,7 @@ impl Game {
         self.update_spawners();
         self.alert_presentation.step(&mut self.alert_ticks);
         self.map.alert = self.alert_ticks > 0;
-        if self.player.pos.y > self.map.height as f64 * 64.0 - 1.0 {
+        if !external_player && self.player.pos.y > self.map.height as f64 * 64.0 - 1.0 {
             self.player.health = 0;
             self.lethal_ticks = 0;
         }
@@ -1199,9 +1218,23 @@ impl Game {
                         }
                     }
                     if !actor.firing {
+                        let turning = actor.mode > 0;
                         patrol(&self.map, actor, player, 4.0, 60);
+                        if turning {
+                            let target = cardinal(actor.direction);
+                            let angle = actor.aim.y.atan2(actor.aim.x);
+                            let delta = (target.y.atan2(target.x) - angle + std::f64::consts::PI)
+                                .rem_euclid(std::f64::consts::TAU)
+                                - std::f64::consts::PI;
+                            let angle =
+                                angle + delta.clamp(-3.0_f64.to_radians(), 3.0_f64.to_radians());
+                            actor.aim = point(angle.cos(), angle.sin());
+                            if delta.abs() <= 3.0_f64.to_radians() + EPS {
+                                actor.aim = target;
+                                actor.mode = 0;
+                            }
+                        }
                     }
-                    actor.aim = cardinal(actor.direction);
                     let start = add(actor.pos, point(0.5, 0.5));
                     let end = add(start, scale(actor.aim, 950.0));
                     let mut end = self.map.ray(start, end).map_or(end, |hit| hit.point);
@@ -1210,10 +1243,17 @@ impl Game {
                     let found =
                         on_screen && visible && segment_body(start, end, player, 24.0, 42.0);
                     if found {
-                        let forward_distance = (player.x - start.x) * actor.aim.x
-                            + (player.y - start.y) * actor.aim.y
-                            - if actor.aim.x != 0.0 { 12.0 } else { 21.0 };
-                        end = add(start, scale(actor.aim, forward_distance.max(0.0)));
+                        let entry = [
+                            (start.x - player.x, actor.aim.x, 12.0),
+                            (start.y - player.y, actor.aim.y, 21.0),
+                        ]
+                        .into_iter()
+                        .filter(|(_, dir, _)| dir.abs() > EPS)
+                        .map(|(origin, dir, half)| {
+                            ((-half - origin) / dir).min((half - origin) / dir)
+                        })
+                        .fold(0.0_f64, f64::max);
+                        end = add(start, scale(actor.aim, entry));
                     }
                     actor.sensor = on_screen.then_some((start, end));
                     if actor.sensor_strength < 1.0 && on_screen {
@@ -1368,7 +1408,7 @@ impl Game {
         }
     }
 
-    fn update_shots(&mut self, mouse_down: bool) {
+    fn update_shots(&mut self, mouse_down: bool, external_player: bool) {
         let mut shots = std::mem::take(&mut self.shots);
         for shot in &mut shots {
             shot.life = shot.life.saturating_sub(1);
@@ -1481,6 +1521,8 @@ impl Game {
                         self.effects.push(Effect {
                             sprite: if shot.kind == ShotKind::Bullet {
                                 "BulletHitMC"
+                            } else if external_player {
+                                "com.nitrome.engine_specific.LiveStar"
                             } else {
                                 "com.nitrome.engine_specific.DeadStar"
                             },
@@ -1516,6 +1558,17 @@ impl Game {
             (point(32.0, 49.0), 36.0, 28.0)
         };
         overlaps(p, 1.0, 1.0, add(pickup.pos, offset), w, h)
+    }
+
+    pub fn collect_crossover_star(&mut self, position: Point) -> bool {
+        let mut collected = false;
+        for index in 0..self.pickups.len() {
+            if self.pickup_contains(index, position) {
+                self.collect(index);
+                collected = true;
+            }
+        }
+        collected
     }
     fn collect_body(&mut self) {
         for index in 0..self.pickups.len() {
@@ -1555,7 +1608,7 @@ impl Game {
                 return;
             }
             376 => {
-                self.player.health = (self.player.health + 1).min(3);
+                self.player.health = (self.player.health + 1).min(self.player.max_health);
             }
             397 => {
                 self.target_challenge = true;

@@ -1,0 +1,31 @@
+{
+  "character": "Reactor Shadow",
+  "frame": [
+    64,
+    64
+  ],
+  "feet": [
+    32,
+    60
+  ],
+  "columns": 8,
+  "rows": [
+    "idle",
+    "run",
+    "jump",
+    "fall",
+    "wall-slide",
+    "wall-jump",
+    "swing",
+    "climb",
+    "shuriken",
+    "bomb",
+    "stealth-enter",
+    "stealth",
+    "hurt",
+    "death",
+    "land",
+    "victory"
+  ],
+  "source": "User-approved Reactor Shadow concept and generated animation sheets"
+}

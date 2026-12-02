@@ -1,6 +1,7 @@
 pub mod assets;
 pub mod bomb;
 pub mod controller;
+pub mod desktop;
 pub mod digger;
 pub mod drip;
 pub mod environment;

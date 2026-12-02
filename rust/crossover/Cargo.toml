@@ -1,0 +1,12 @@
+[package]
+name = "final-ninja-vs-toxic2"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+final-ninja = { path = "../final-ninja" }
+toxic2 = { path = "../toxic2" }
+macroquad = { version = "0.4", features = ["audio"] }
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true

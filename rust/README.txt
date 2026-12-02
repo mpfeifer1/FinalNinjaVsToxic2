@@ -9,12 +9,123 @@ Play
 
 From the repository root, double-click:
 
+  Play-FinalNinjaVsToxic2.cmd
   Play-FinalNinja.cmd
   Play-Toxic2.cmd
 
-Or run dist\FinalNinja.exe and dist\Toxic2.exe directly. Keep the dist\assets
-folder beside both executables when moving the builds to another folder.
+Or run dist\FinalNinjaVsToxic2.exe, dist\FinalNinja.exe or dist\Toxic2.exe.
+Keep dist\assets beside the executables when moving them to another folder.
 The executables resolve packaged assets relative to their own location.
+
+Final Ninja vs Toxic 2
+---------------------
+
+The new crossover is a third executable, not a launcher for the original
+games. It offers 60 immediately selectable singleplayer missions:
+20 original Ninja maps, 20 original Toxic maps, 10 Toxic secret maps and
+10 new fusion missions. Choose Final Ninja, Toxic or Reactor Shadow, the Fusion
+operative on any mission. Every campaign and arena uses the same 30 Hz
+crossover player controller, collision, slope stepping, variable-height jumps,
+wall jumps, rope wrapping, shuriken and Toxic bomb simulation. Original level
+adapters retain enemies, hazards, objectives and boss scripts, but neither
+original player controller runs inside the crossover. The standalone games
+keep their original behavior.
+
+Ninja has non-explosive shuriken, grappling/climbing/swinging, wall jumps and
+cloak. Only Reactor Shadow's stars explode. Both ninjas' stars collect ordinary
+powerups, including toxic containers and medpacks; only Reactor Shadow's stars
+collect bomb types. Final Ninja maps have animated Toxic 2 Platform bomb
+emitters recessed one emitter block into their floors, with no other bomb
+emitters. Their animated pickups remain accessible without blocking the path.
+Wall-stuck Ninja stars retain the same original shuriken artwork as flying stars.
+Toxic has four bomb types and wall jumps. Platform bombs create the same
+temporary pixel-sized footholds in every map, including in mid-jump, so he
+can build routes without a hook; diggers destroy cracked fusion cover.
+Reactor Shadow uses the selected charcoal ninja design: a lime scarf,
+segmented silver armor and an oversized radioactive chest emblem. Its
+128-frame atlas covers idle, running, jumping, falling, wall sliding,
+wall jumping, swinging, climbing, shuriken, bomb placement, stealth entry
+and exit, crouched stealth, damage, death, landing and victory.
+All bomb-capable operatives use Toxic 2's original bomb placement and bomb
+simulation, with the same posture-dependent launches and fuse behavior
+regardless of the source of the map.
+Basic bombs are unlimited; special bombs consume ammo and revert to Basic.
+Player health, damage immunity, knockback, camera behavior and timing are
+shared as well. Saved best times migrate to the common clock without changing
+their duration.
+
+Player HUDs follow the selected character in every campaign: Final Ninja's
+original blue health/score/alert artwork, Toxic 2's original green health,
+bomb and cell panels, or a combination of both for Reactor Shadow.
+Original gauge segments support partial fills to accurately show the shared
+four-point solo and six-point versus health without changing gameplay.
+Versus stacks the two original HUDs so they remain separate and readable.
+Flying gun sentries, including Final Ninja level 7's bots, rotate their guns
+and laser sights together at the original three degrees per tick during turns.
+
+The new campaign combines city guards/scanners/lasers and factory drones,
+acid and breakable cover. Gather three fusion cells before entering each
+portal. Mission 10 adds the CHIMERA engine: attack its green vulnerable core,
+avoid the telegraphed volleys, then collect the cells and exit. It fires
+spread shots below half health. Service ledges give every mission a
+non-grappling route; a physics-driven test checks objective reachability.
+This geometry check excludes enemy damage and is not a full playthrough.
+
+  WASD or arrows: move; Up/W: jump; Down/S: crouch or cloak
+  Ninja/Fusion: tap left mouse for shuriken; hold left mouse to grapple
+  Mouse aims; J also fires the primary weapon; hold K also grapples
+  Up/down while attached: reel rope; release the hook button to let go
+  Toxic/Fusion Space: use the equipped bomb exactly as original Toxic 2 does
+  Toxic/Fusion Down + Space: remotely detonate deployed runner bombs
+  Fusion right mouse: unused (the random impact throw has been removed)
+  Ninja Space: alternate jump; Ninja right mouse: alternate grapple
+  Keyboard K hooks upward in your facing direction; J fires horizontally
+  Toxic left click/J/E: also throw; Q: cycle Basic / Platform / Digger / Runner
+  Toxic Down + primary: remotely detonate runner bombs
+  Fusion's bomb type changes at pickups, not with Q; empty specials become Basic
+  Ninja's Platform emitters and Fusion's B1-B4 supplies equip/refill five charges
+  P or Escape: pause/resume; R: restart
+  M: mute/unmute; F11: fullscreen
+  F3: show/hide FPS (also available on the main menu; preference is saved)
+  Menus: mouse, or Tab/Up/Down and Enter/Space; Escape goes back
+
+Local versus has five full-view arenas with fixed characters: P1 Ninja, P2 Toxic.
+Ninja uses the mouse just as in singleplayer. Both players have six health; the last
+survivor wins. At three minutes, remaining health decides; equal health or
+a simultaneous knockout is a draw. Explosions can damage their owner.
+
+  P1: WASD; P2: arrows
+  Ninja: tap left mouse for stars; hold left mouse to grapple; mouse aims
+  W/S reels Ninja's rope
+  Toxic: Space places bombs; Down + Space remotely detonates runners
+  J/K remain alternate Ninja star/hook controls; Q changes Toxic's bomb type
+  Space does not trigger Ninja's singleplayer alternate jump in versus.
+  Bombs use the same facing/posture-dependent launch as singleplayer.
+  Every arena has the original Toxic 2 Basic, Platform, Digger and Runner
+  emitters. Toxic collects/refills five bombs by approaching an emitter;
+  its original collection animation must finish before it can refill again.
+  Ninja cannot consume these pickups.
+  Toxic's selected bomb type and ammunition use the original bomb HUD panel.
+
+The approved concept and generated animation sources are preserved in
+assets\crossover\reactor-shadow. tools\prepare-reactor-shadow.mjs removes
+backgrounds and reproducibly aligns the frames in fusion.png.
+tools\prepare-crossover-assets.mjs runs that processor and also generates
+CHIMERA art and invokes tools\prepare-reactor-sanctum.mjs for the selected
+Reactor Sanctum background. The concept and generated pixel-art source are
+preserved in assets\crossover\reactor-sanctum; the reproducible 550x400,
+128-color result is used in all menus, ten fusion missions and five arenas.
+The same dependency-free script
+builds three custom PCM music arrangements: title (100 BPM), missions
+(112 BPM), and boss (136 BPM). They reorder two-bar melodic quotations from
+both source game scores, alternating the lead over the other game's filtered
+instrumentation, with a new synthesized drum/sub-bass part. See
+assets\crossover\arrangement.json. They are arrangements of the original
+music, not claims of newly composed source melodies.
+
+Save: %APPDATA%\FinalNinjaVsToxic2\crossover.json
+Records mission best times, versus wins, audio and FPS preference separately
+from either original game's saves.
 
 Final Ninja
 -----------
@@ -79,12 +190,13 @@ toolchain), then run from the repository root:
 
   powershell -File .\tools\build-windows.ps1
 
-The script checks formatting, tests, and Clippy; builds both release
+The script checks formatting, tests, and Clippy; builds all three release
 executables; and packages them with their required assets in rust\dist.
 Generated binaries/build outputs are ignored by Git.
 
 Alternatively, from this rust directory:
 
+  cargo run --release -p final-ninja-vs-toxic2
   cargo run --release -p final-ninja
   cargo run --release -p toxic2
   cargo test --workspace --locked
@@ -98,6 +210,10 @@ do not use that workaround.
 
 Bounded/headless checks of built executables:
 
+  .\dist\FinalNinjaVsToxic2.exe --self-test
+  .\dist\FinalNinjaVsToxic2.exe --campaign fusion --level 10 --character fusion --smoke-test 120
+  .\dist\FinalNinjaVsToxic2.exe --campaign arena --level 5 --smoke-test 120
+  .\dist\FinalNinjaVsToxic2.exe --scene splash --smoke-test 10 --screenshot splash.png
   .\dist\FinalNinja.exe --self-test
   .\dist\Toxic2.exe --self-test
   .\dist\FinalNinja.exe --level 10 --smoke-test 120
@@ -231,6 +347,7 @@ Reproduce maps, reference fixtures, and rendering assets
 
 From the repository root:
 
+  node .\tools\prepare-crossover-assets.mjs
   node .\tools\prepare-rust-assets.mjs
   node .\tools\reference-fixtures.mjs
   node .\tools\reference-ninja-motion.mjs

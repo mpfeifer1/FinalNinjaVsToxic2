@@ -23,11 +23,13 @@ try {
     New-Item -ItemType Directory -Force -Path "$dist\assets" | Out-Null
     Copy-Item -LiteralPath "$($metadata.target_directory)\release\final-ninja.exe" -Destination "$dist\FinalNinja.exe"
     Copy-Item -LiteralPath "$($metadata.target_directory)\release\toxic2.exe" -Destination "$dist\Toxic2.exe"
-    foreach ($game in @('finalninja', 'toxic2')) {
+    Copy-Item -LiteralPath "$($metadata.target_directory)\release\final-ninja-vs-toxic2.exe" -Destination "$dist\FinalNinjaVsToxic2.exe"
+    foreach ($game in @('finalninja', 'toxic2', 'crossover')) {
         Copy-Item -LiteralPath "$root\rust\assets\$game" -Destination "$dist\assets" -Recurse -Force
     }
     Copy-Item -LiteralPath "$root\rust\README.txt" -Destination "$dist\README.txt"
-    Write-Output "Playable builds: $dist\FinalNinja.exe and $dist\Toxic2.exe"
+    Write-Output "Playable crossover: $dist\FinalNinjaVsToxic2.exe"
+    Write-Output "Standalone games: $dist\FinalNinja.exe and $dist\Toxic2.exe"
 }
 finally {
     Pop-Location

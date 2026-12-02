@@ -52,12 +52,12 @@ jobs:
           rustup default stable-x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw 'Cannot select the Windows Rust toolchain.' }
 
-      - name: Check, build, and package both games
+      - name: Check, build, and package all three games
         run: .\tools\build-windows.ps1
 
       - name: Check packaged executables
         run: |
-          foreach ($game in 'FinalNinja', 'Toxic2') {
+          foreach ($game in 'FinalNinja', 'Toxic2', 'FinalNinjaVsToxic2') {
             & ".\rust\dist\$game.exe" --self-test
             if ($LASTEXITCODE -ne 0) { throw "$game packaged self-test failed." }
           }
@@ -70,7 +70,10 @@ jobs:
           try {
             $entries = @($zip.Entries | ForEach-Object { $_.FullName.Replace('/', '\') })
             foreach ($file in @(
-              'FinalNinja.exe', 'Toxic2.exe', 'README.txt',
+              'FinalNinja.exe', 'Toxic2.exe', 'FinalNinjaVsToxic2.exe', 'README.txt',
+              'assets\crossover\splash.png', 'assets\crossover\fusion.png',
+              'assets\crossover\chimera.png', 'assets\crossover\fusion.wav',
+              'assets\crossover\title.wav', 'assets\crossover\chimera.wav',
               'assets\finalninja\ui\menus.json',
               'assets\toxic2\art.json', 'assets\toxic2\environment.png'
             )) {

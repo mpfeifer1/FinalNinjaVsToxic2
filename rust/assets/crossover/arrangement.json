@@ -1,0 +1,26 @@
+{
+  "title": "Shadow / Isotope",
+  "method": "Reordered two-bar PCM quotations, alternating lead, complementary filtered bass/texture, original synthesized drums and sub-bass.",
+  "sources": [
+    "Final Ninja / GameMusic",
+    "Toxic 2 / game_music"
+  ],
+  "detectedSourceBpm": {
+    "ninja": 109,
+    "toxic": 107
+  },
+  "tracks": {
+    "title.wav": {
+      "bpm": 100,
+      "bars": 8
+    },
+    "fusion.wav": {
+      "bpm": 112,
+      "bars": 32
+    },
+    "chimera.wav": {
+      "bpm": 136,
+      "bars": 16
+    }
+  }
+}

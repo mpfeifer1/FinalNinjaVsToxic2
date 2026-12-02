@@ -280,6 +280,21 @@ impl Mother {
             && self.cover[(y as usize * 182 + x as usize) * 4 + 3] != 0
     }
 
+    pub fn cut_with_star(&mut self, x: f64, y: f64) {
+        let [ox, oy] = self.cover_origin();
+        let (cx, cy) = (x.floor() as i32 - ox, y.floor() as i32 - oy);
+        for dy in -4..=4i32 {
+            for dx in -4..=4i32 {
+                let (px, py) = (cx + dx, cy + dy);
+                if dx * dx + dy * dy <= 16 && (0..182).contains(&px) && (0..162).contains(&py) {
+                    let i = (py as usize * 182 + px as usize) * 4;
+                    self.cover[i..i + 4].fill(0);
+                }
+            }
+        }
+        self.cover_revision += 1;
+    }
+
     /// The original explosion checks its pixel mask against the separate heart
     /// holder, not the cover. The cover prevents the bomb from reaching it.
     pub fn heart_overlap(

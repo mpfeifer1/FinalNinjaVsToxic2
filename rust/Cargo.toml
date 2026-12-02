@@ -1,5 +1,5 @@
 [workspace]
-members = ["final-ninja", "toxic2"]
+members = ["final-ninja", "toxic2", "crossover"]
 resolver = "3"
 
 [workspace.package]

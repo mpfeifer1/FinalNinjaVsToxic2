@@ -626,6 +626,42 @@ fn flying_shields_and_damage_match_executed_actionscript() {
 }
 
 #[test]
+fn flying_sentries_animate_their_gun_and_laser_during_patrol_turns() {
+    for crossover in [false, true] {
+        let mut level = arena();
+        level.layers[3][9 * level.width + 6] = Some(365);
+        let mut game = Game::new(level).unwrap();
+        let origin = game.actors[0].pos;
+        assert_eq!(game.actors[0].aim, point(0.0, 1.0));
+        let step = |game: &mut Game| {
+            if crossover {
+                game.step_crossover_world();
+            } else {
+                game.step(Input::default());
+            }
+        };
+        step(&mut game);
+        assert_eq!(game.actors[0].mode, 60);
+        for frame in 1..=60 {
+            step(&mut game);
+            let bot = &game.actors[0];
+            assert_eq!(bot.pos, origin, "patrol must pause while turning");
+            let angle = (90.0 - f64::from(frame) * 3.0).to_radians();
+            assert!((bot.aim.x - angle.cos()).abs() < 1e-8);
+            assert!((bot.aim.y - angle.sin()).abs() < 1e-8);
+            let (start, end) = bot.sensor.unwrap();
+            let ray = point(end.x - start.x, end.y - start.y);
+            assert!(
+                (ray.x * bot.aim.y - ray.y * bot.aim.x).abs() < 1e-8,
+                "laser must follow the rotating gun"
+            );
+        }
+        step(&mut game);
+        assert_eq!(game.actors[0].pos, point(origin.x, origin.y - 4.0));
+    }
+}
+
+#[test]
 fn flying_gun_charge_and_fire_cycles_match_executed_actionscript() {
     for case in motion_reference()["flyingFireCycles"].as_array().unwrap() {
         let mut level = arena();

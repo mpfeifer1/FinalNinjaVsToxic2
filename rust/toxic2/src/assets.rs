@@ -178,7 +178,10 @@ impl Assets {
     }
 
     pub fn load() -> Result<Self, String> {
-        let root = asset_root();
+        Self::load_from(asset_root())
+    }
+
+    pub fn load_from(root: PathBuf) -> Result<Self, String> {
         let metadata = serde_json::from_slice(
             &std::fs::read(root.join("art.json")).map_err(|e| format!("art.json: {e}"))?,
         )

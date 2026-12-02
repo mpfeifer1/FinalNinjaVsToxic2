@@ -1,0 +1,11 @@
+{
+  "name": "Reactor Sanctum",
+  "source": "User-selected environment concept, generated pixel-art conversion",
+  "resolution": [
+    550,
+    400
+  ],
+  "colors": 128,
+  "scaling": "Nearest-neighbor",
+  "use": "All menus, ten crossover missions, five versus arenas"
+}

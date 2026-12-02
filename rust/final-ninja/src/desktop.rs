@@ -90,6 +90,8 @@ struct Art {
     manifest: Manifest,
     textures: HashMap<String, Texture2D>,
     stealth_overlay: Option<Material>,
+    show_player: bool,
+    show_background: bool,
 }
 
 impl Art {
@@ -119,6 +121,8 @@ impl Art {
             manifest,
             textures: HashMap::new(),
             stealth_overlay: None,
+            show_player: true,
+            show_background: true,
         })
     }
     fn sprite(
@@ -542,6 +546,92 @@ fn load_level(root: &Path, number: usize) -> Result<Level, String> {
         &fs::read_to_string(root.join(format!("level{number:02}.xml")))
             .map_err(|e| e.to_string())?,
     )
+}
+
+pub struct CrossoverRenderer {
+    art: Art,
+    menus: Menus,
+    traffic: Traffic,
+}
+
+impl CrossoverRenderer {
+    pub fn load(root: PathBuf) -> Result<Self, String> {
+        let mut art = Art::load(root)?;
+        art.stealth_overlay = Some(stealth_overlay_material()?);
+        let menus = Menus::load(&art.root)?;
+        Ok(Self {
+            art,
+            menus,
+            traffic: Traffic::new(73),
+        })
+    }
+
+    pub fn draw(&mut self, game: &Game, camera: Point, background: bool) {
+        self.art.show_player = false;
+        self.art.show_background = background;
+        draw_game(
+            &mut self.art,
+            &self.menus,
+            game,
+            camera,
+            game.player.pos,
+            [-camera.x * 0.15, -camera.x * 0.35],
+            &self.traffic,
+        );
+        self.art.show_player = true;
+        self.art.show_background = true;
+    }
+
+    pub fn player(&mut self, position: Point, label: &str, frame: u32, tint: Color) {
+        self.art
+            .sprite("PlayerMC", label, frame, position, 0.0, tint);
+        if label == "stealth" {
+            return;
+        }
+        let facing = if label.ends_with("_left") { -1.0 } else { 1.0 };
+        let (offset_x, offset_y, rest) = if label.starts_with("run") {
+            (6.0, -22.0, "run_rest")
+        } else if label.starts_with("jump") {
+            (13.0, -27.0, "jump_rest")
+        } else {
+            (10.0, -15.0, "wait_rest")
+        };
+        self.art.sprite(
+            if facing < 0.0 {
+                "LeftArmMC"
+            } else {
+                "RightArmMC"
+            },
+            rest,
+            frame,
+            point(position.x - offset_x * facing, position.y + offset_y),
+            0.0,
+            tint,
+        );
+    }
+
+    pub fn shuriken(&mut self, position: Point, frame: u32, rotation: f32) {
+        self.art.sprite(
+            "com.nitrome.engine_specific.LiveStar",
+            "",
+            frame,
+            position,
+            rotation,
+            WHITE,
+        );
+    }
+
+    pub fn hud_score(&self, score: u32, origin: Vec2) {
+        self.menus.draw_hud_score(score, origin);
+    }
+
+    pub fn hud_alert(&self, game: &Game, origin: Vec2) {
+        self.menus.draw_alert(game, origin);
+    }
+
+    pub fn tile(&mut self, id: i32, position: Point, frame: u32) {
+        self.art.tile(id, position, frame, false);
+    }
 }
 
 pub fn run() -> Result<(), String> {
@@ -1213,19 +1303,21 @@ fn draw_game(
     let camera = point((camera.x + 0.5).floor(), (camera.y + 0.5).floor());
     let registration = point(registration.x + camera.x, registration.y + camera.y);
     let visual_player = point(registration.x, registration.y - 21.0);
-    menus.draw_sky();
-    menus.draw_buildings(1, parallax[0]);
-    for car in traffic.cars {
-        art.sprite(
-            if car.alternate { "CarMC2" } else { "CarMC1" },
-            "",
-            0,
-            car.position,
-            0.0,
-            WHITE,
-        );
+    if art.show_background {
+        menus.draw_sky();
+        menus.draw_buildings(1, parallax[0]);
+        for car in traffic.cars {
+            art.sprite(
+                if car.alternate { "CarMC2" } else { "CarMC1" },
+                "",
+                0,
+                car.position,
+                0.0,
+                WHITE,
+            );
+        }
+        menus.draw_buildings(2, parallax[1]);
     }
-    menus.draw_buildings(2, parallax[1]);
     for layer in 0..=4 {
         if layer < game.level.layers.len() {
             let (columns, rows) = visible_cells(camera, game.level.width, game.level.height);
@@ -1490,7 +1582,7 @@ fn draw_game(
             }
         }
         let p = &game.player;
-        if game.status != Status::Dead {
+        if art.show_player && game.status != Status::Dead {
             let side = if p.facing < 0 { "left" } else { "right" };
             let state = if p.cloaked {
                 "stealth".into()

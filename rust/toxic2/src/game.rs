@@ -99,6 +99,123 @@ pub struct Entity {
     pub drip: Option<crate::drip::Drip>,
 }
 
+impl Entity {
+    fn hit_switch(&mut self, frame: u32) -> bool {
+        if self.id == 230 {
+            self.timer = 200;
+        }
+        if self.id == 274 && self.health == 1 {
+            self.health = 2;
+            self.animation_started = Some(frame);
+            return true;
+        }
+        false
+    }
+
+    fn hit_enemy(&mut self, debris: &mut Vec<crate::first_boss::Debris>) -> Option<Blast> {
+        if !self.alive || !enemy(self.id) || self.hurt != 0 {
+            return None;
+        }
+        self.health -= 1;
+        self.hurt = if matches!(self.id, 260 | 267) { 120 } else { 1 };
+        let offset = self
+            .first_boss
+            .as_ref()
+            .map_or(0.0, |boss| boss.debris_offset());
+        let died = if let Some(boss) = &mut self.first_boss {
+            boss.hit(self.health)
+        } else {
+            self.health <= 0
+        };
+        if !died {
+            return None;
+        }
+        self.alive = false;
+        if self.first_boss.is_some() {
+            debris.extend(crate::first_boss::Debris::spawn(
+                self.x + offset * 2.0,
+                self.y,
+            ));
+        }
+        Some(Blast {
+            x: self.x + offset,
+            y: self.y - 10.0,
+            kind: 100,
+            age: 0,
+        })
+    }
+
+    pub fn bomb_station(kind: u8, x: f64, y: f64) -> Self {
+        Self {
+            id: if kind == 1 {
+                273
+            } else {
+                242 + i32::from(kind)
+            },
+            x,
+            y,
+            home_x: x,
+            home_y: y,
+            dir: -1,
+            vx: 0.0,
+            vy: 0.0,
+            timer: 0,
+            health: 1,
+            hurt: 0,
+            alive: true,
+            path: vec![],
+            target: 0,
+            path_dir: 1,
+            cell: 0,
+            falling: false,
+            animation_started: None,
+            zapper: None,
+            first_boss: None,
+            mother: None,
+            drip: None,
+        }
+    }
+
+    pub fn collect_bomb(&mut self, player: &mut Player, frame: u32, assets: &Assets) -> bool {
+        self.collect_bomb_at(player, frame, assets, player.x, player.y - 20.0)
+    }
+
+    pub fn collect_bomb_at(
+        &mut self,
+        player: &mut Player,
+        frame: u32,
+        assets: &Assets,
+        x: f64,
+        y: f64,
+    ) -> bool {
+        let name = match self.id {
+            244 => "collect_platform",
+            245 => "collect_digger",
+            246 => "collect_walker",
+            273 => "collect_basic",
+            _ => return false,
+        };
+        if !self.alive
+            || (x - self.x - 16.0).abs() > 30.0
+            || (y - (self.y - 16.0)).abs() > 40.0
+            || self.animation_started.is_some_and(|start| {
+                frame.saturating_sub(start) < assets.frame_count(name, "collect")
+            })
+        {
+            return false;
+        }
+        player.bomb_type = if self.id == 273 {
+            1
+        } else {
+            (self.id - 242) as u8
+        };
+        player.ammo = 5;
+        self.timer = 0;
+        self.animation_started = Some(frame);
+        true
+    }
+}
+
 #[derive(Clone)]
 pub struct Bomb {
     pub body: BasicBomb,
@@ -313,6 +430,7 @@ pub struct Game {
     pub message_time: u32,
     pub message_age: u32,
     pub completion: Option<Completion>,
+    pub crossover_cloaked: bool,
     transport_frames: u32,
     pub arena_active: bool,
     boss_camera_insets: [u32; 2],
@@ -558,6 +676,7 @@ impl Game {
             message_time: 0,
             message_age: 0,
             completion: None,
+            crossover_cloaked: false,
             transport_frames: assets
                 .metadata
                 .presentation
@@ -591,6 +710,28 @@ impl Game {
     }
 
     pub fn step(&mut self, input: Input, assets: &Assets) {
+        self.step_crossover(input, assets, false);
+    }
+
+    pub fn step_crossover(&mut self, input: Input, assets: &Assets, rope_controlled: bool) {
+        self.step_content(input, assets, rope_controlled, false);
+    }
+
+    pub fn step_crossover_world(&mut self, assets: &Assets) {
+        self.step_content(Input::default(), assets, true, true);
+    }
+
+    pub fn crossover_controls_locked(&self) -> bool {
+        self.status != Status::Playing || self.boss_paused() && self.player.grounded
+    }
+
+    fn step_content(
+        &mut self,
+        input: Input,
+        assets: &Assets,
+        rope_controlled: bool,
+        external_player: bool,
+    ) {
         self.sounds.clear();
         if matches!(self.status, Status::Complete | Status::Secret) {
             if let Some(completion) = &mut self.completion {
@@ -614,22 +755,28 @@ impl Game {
         if self.message_time > 0 {
             self.message_age += 1;
         }
-        self.player.invulnerable = self.player.invulnerable.saturating_sub(1);
+        if !external_player {
+            self.player.invulnerable = self.player.invulnerable.saturating_sub(1);
+        }
         if self.number == 6 && !self.secret && self.player.x > 1860.0 && self.player.y == 1280.0 {
             self.secret_camera_revealing = true;
         }
         let boss_paused = self.boss_paused();
-        if !boss_paused || !self.player.grounded {
-            self.move_player(input);
-        } else {
-            self.player.vx = 0.0;
-            self.player.duck = false;
+        if !rope_controlled {
+            if !boss_paused || !self.player.grounded {
+                self.move_player(input);
+            } else {
+                self.player.vx = 0.0;
+                self.player.duck = false;
+            }
         }
         if input.bomb && !boss_paused {
             self.throw_bomb(input.duck);
         }
-        self.update_bombs(assets, input.jump);
-        self.update_entities(assets);
+        if !external_player {
+            self.update_bombs(assets, input.jump);
+        }
+        self.update_entities(assets, external_player);
         self.update_zappers(assets);
         self.update_shots(assets);
         for debris in &mut self.boss_debris {
@@ -644,7 +791,11 @@ impl Game {
                 && debris.y <= self.terrain.height as f64
         });
         self.update_ground_growth(assets);
-        self.update_blasts(assets);
+        if external_player {
+            self.resolve_crossover_blasts(assets);
+        } else {
+            self.update_blasts(assets);
+        }
         self.resolve_boss_defeat();
         if !self.boss_paused() {
             self.pickups(assets);
@@ -670,7 +821,7 @@ impl Game {
                 self.secret_camera_revealing = false;
             }
         }
-        if self.player.y > self.terrain.height as f64 - 32.0 {
+        if !external_player && self.player.y > self.terrain.height as f64 - 32.0 {
             self.player.health = 0;
         }
         if self.player.health == 0 {
@@ -771,6 +922,35 @@ impl Game {
                 }
             }
         }
+    }
+
+    pub fn place_crossover_bomb(&mut self, duck: bool) -> bool {
+        if self.status != Status::Playing {
+            return false;
+        }
+        let count = self.bombs.len();
+        let remote = duck && self.bombs.iter().any(|b| b.kind == 4);
+        self.throw_bomb(duck);
+        self.bombs.len() > count || remote
+    }
+
+    pub fn step_crossover_bombs(&mut self, assets: &Assets) {
+        self.step_crossover_weapons(assets, false);
+    }
+
+    pub fn step_crossover_weapons(&mut self, assets: &Assets, jump: bool) {
+        if jump {
+            for bomb in &mut self.bombs {
+                if bomb.kind == 4 {
+                    bomb.walker.jump(&mut bomb.body, &self.terrain);
+                }
+            }
+        }
+        self.update_bombs(assets, false);
+    }
+
+    pub fn resolve_crossover_blasts(&mut self, assets: &Assets) {
+        self.update_blast_content(assets, true);
     }
 
     fn throw_bomb(&mut self, duck: bool) {
@@ -1085,6 +1265,10 @@ impl Game {
     }
 
     fn update_blasts(&mut self, assets: &Assets) {
+        self.update_blast_content(assets, false);
+    }
+
+    fn update_blast_content(&mut self, assets: &Assets, external_player: bool) {
         let mut next = vec![];
         let mut hurt_player = false;
         let genesis = self.level.background.contains(&240);
@@ -1199,44 +1383,12 @@ impl Game {
                         (e.x - blast.x).hypot(ey - blast.y) < range
                     };
                     if in_range {
-                        if e.id == 230 {
-                            e.timer = 200;
+                        if e.hit_switch(self.frame) && self.first_info_collected {
+                            self.first_info_read = true;
+                            self.first_info_collected = false;
                         }
-                        if e.id == 274 && e.health == 1 {
-                            e.health = 2;
-                            e.animation_started = Some(self.frame);
-                            if self.first_info_collected {
-                                self.first_info_read = true;
-                                self.first_info_collected = false;
-                            }
-                        }
-                        if enemy(e.id) && e.hurt == 0 && e.id != 228 {
-                            e.health -= 1;
-                            e.hurt = if matches!(e.id, 260 | 267) { 120 } else { 1 };
-                            let debris_offset = e
-                                .first_boss
-                                .as_ref()
-                                .map_or(0.0, |boss| boss.debris_offset());
-                            let boss_died = if let Some(boss) = &mut e.first_boss {
-                                boss.hit(e.health)
-                            } else {
-                                e.health <= 0
-                            };
-                            if boss_died {
-                                e.alive = false;
-                                if e.first_boss.is_some() {
-                                    self.boss_debris.extend(crate::first_boss::Debris::spawn(
-                                        e.x + debris_offset * 2.0,
-                                        e.y,
-                                    ));
-                                }
-                                next.push(Blast {
-                                    x: e.x + debris_offset,
-                                    y: e.y - 10.0,
-                                    kind: 100,
-                                    age: 0,
-                                });
-                            }
+                        if let Some(blast) = e.hit_enemy(&mut self.boss_debris) {
+                            next.push(blast);
                         }
                     }
                 }
@@ -1248,7 +1400,7 @@ impl Game {
                 hurt_player = true;
             }
         }
-        if hurt_player && !self.boss_paused() {
+        if hurt_player && !external_player && !self.boss_paused() {
             self.damage();
         }
         for (x, y) in genesis_stamps {
@@ -1265,9 +1417,13 @@ impl Game {
         self.blasts.extend(next);
     }
 
-    fn update_entities(&mut self, assets: &Assets) {
+    fn update_entities(&mut self, assets: &Assets, external_player: bool) {
         self.beams.clear();
-        let px = self.player.x;
+        let px = if self.crossover_cloaked {
+            -100_000.0
+        } else {
+            self.player.x
+        };
         let py = self.player.y - 22.0;
         let mut hurt = false;
         let mut lethal = false;
@@ -1635,7 +1791,12 @@ impl Game {
                     }
                 }
                 262 => {
-                    if (px - e.x - 16.0).abs() < 28.0 && self.player.y == e.y && e.health == 1 {
+                    let touching = if external_player {
+                        self.player.grounded && (self.player.y - e.y).abs() < 1.0
+                    } else {
+                        self.player.y == e.y
+                    };
+                    if (self.player.x - e.x - 16.0).abs() < 28.0 && touching && e.health == 1 {
                         e.health = 2;
                         e.animation_started = Some(self.frame);
                     }
@@ -1821,6 +1982,40 @@ impl Game {
     }
 
     fn pickups(&mut self, assets: &Assets) {
+        self.pickups_at(assets, None, true);
+    }
+
+    pub fn hit_crossover_star(&mut self, index: usize, x: f64, y: f64) {
+        let e = &mut self.entities[index];
+        if let Some(boss) = &mut e.mother {
+            if boss.cover_collision(x, y) {
+                boss.cut_with_star(x, y);
+                boss.sync_terrain(&mut self.terrain);
+            } else if self.mother_assets.as_ref().is_some_and(|art| {
+                boss.heart_overlap(art, |hx, hy| (hx - x).abs() <= 2.0 && (hy - y).abs() <= 2.0)
+            }) {
+                boss.heart_contact();
+                e.health = i32::from(boss.hits);
+                e.alive = boss.hits > 0;
+            }
+            return;
+        }
+        if e.hit_switch(self.frame) && self.first_info_collected {
+            self.first_info_read = true;
+            self.first_info_collected = false;
+        }
+        if let Some(blast) = e.hit_enemy(&mut self.boss_debris) {
+            self.blasts.push(blast);
+        }
+    }
+
+    pub fn collect_crossover_star(&mut self, x: f64, y: f64, bombs: bool, assets: &Assets) -> bool {
+        self.pickups_at(assets, Some([x, y]), bombs)
+    }
+
+    fn pickups_at(&mut self, assets: &Assets, star: Option<[f64; 2]>, bombs: bool) -> bool {
+        let [x, y] = star.unwrap_or([self.player.x, self.player.y - 20.0]);
+        let mut collected = false;
         let boss_alive = self
             .entities
             .iter()
@@ -1829,13 +2024,18 @@ impl Game {
             if !e.alive || centered(e.id) {
                 continue;
             }
-            let y = if matches!(e.id, 244..=246 | 273) {
+            if star.is_some()
+                && !(matches!(e.id, 209 | 210) || bombs && matches!(e.id, 244..=246 | 273))
+            {
+                continue;
+            }
+            let pickup_y = if matches!(e.id, 244..=246 | 273) {
                 e.y - 16.0
             } else {
                 e.y + 16.0
             };
-            let near = (self.player.x - e.x - 16.0).abs() <= 30.0
-                && (self.player.y - 20.0 - y).abs() <= 40.0;
+            let near = (x - e.x - 16.0).abs() <= if star.is_some() { 16.0 } else { 30.0 }
+                && (y - pickup_y).abs() <= if star.is_some() { 16.0 } else { 40.0 };
             if e.id == 274 && !near && self.first_info_collected {
                 if e.health > 1 {
                     self.first_info_read = true;
@@ -1850,11 +2050,13 @@ impl Game {
                     self.player.health = (self.player.health + 1).min(4);
                     e.alive = false;
                     self.sounds.push("collect");
+                    collected = true;
                 }
                 210 => {
                     self.cells.insert(e.cell);
                     e.alive = false;
                     self.sounds.push("collect");
+                    collected = true;
                 }
                 223 if self.player.grounded && !boss_alive => {
                     self.status = Status::Complete;
@@ -1881,20 +2083,9 @@ impl Game {
                     self.sounds.push("complete");
                 }
                 244..=246 | 273 => {
-                    let name = match e.id {
-                        244 => "collect_platform",
-                        245 => "collect_digger",
-                        246 => "collect_walker",
-                        _ => "collect_basic",
-                    };
-                    if e.animation_started.is_none_or(|start| {
-                        self.frame.saturating_sub(start) >= assets.frame_count(name, "collect")
-                    }) {
-                        self.player.bomb_type = if e.id == 273 { 1 } else { (e.id - 242) as u8 };
-                        self.player.ammo = 5;
-                        e.timer = 0;
-                        e.animation_started = Some(self.frame);
+                    if e.collect_bomb_at(&mut self.player, self.frame, assets, x, y) {
                         self.sounds.push("collect");
+                        collected = true;
                     }
                 }
                 229 | 274 => {
@@ -1920,6 +2111,7 @@ impl Game {
                 _ => {}
             }
         }
+        collected
     }
 
     fn update_first_doors(&mut self, assets: &Assets) {
